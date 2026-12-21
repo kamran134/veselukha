@@ -106,7 +106,7 @@ button:disabled { cursor: not-allowed; }
 .host .logo { font-size: 3.6em; }
 .lobby { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 4vmin; align-items: start; min-height: 90vh; }
 .lobby-join { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5em; justify-items: center; text-align: center; padding: 1.2em; }
-.address { font-size: 2em; font-weight: 900; overflow-wrap: anywhere; }
+.address { font-size: min(2em, 2.8vw); font-weight: 900; overflow-wrap: anywhere; }
 .code { font-size: min(8em, 8vw); line-height: 1; font-weight: 900; letter-spacing: 0.12em; padding-left: 0.12em; color: var(--coral); text-shadow: 4px 4px 0 var(--ink); }
 .qr { width: min(18em, 100%); border: 3px solid var(--ink); border-radius: 16px; }
 .lobby-main { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 1.2em; }
@@ -195,6 +195,7 @@ button:disabled { cursor: not-allowed; }
 @media (max-width: 900px) {
   .lobby { grid-template-columns: 1fr; }
   .code { font-size: 5em; }
+  .address { font-size: min(2em, 6vw); }
   .games { grid-template-columns: 1fr; }
   .q-options { grid-template-columns: 1fr; }
 }
