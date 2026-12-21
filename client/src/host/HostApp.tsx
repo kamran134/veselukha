@@ -56,8 +56,12 @@ export function HostApp() {
   const { connected, closedByServer, state } = useRoomConnection<HostState>(() => void connect());
   useHostFx(state);
 
+  const bg = state?.backgrounds.find((b) => b.id === state.background);
+  const theme = bg?.url ? 'image' : (bg?.id.replace(/^theme:/, '') ?? 'default');
+
   return (
-    <main className="host">
+    <main className={`host theme-${theme}`}>
+      {bg?.url ? <div className="host-bg" style={{ backgroundImage: `url("${bg.url}")` }} aria-hidden="true" /> : null}
       {state?.game?.game === 'quiz' ? (
         <QuizHost state={state} game={state.game} />
       ) : state?.game?.game === 'funny' ? (

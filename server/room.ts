@@ -1,6 +1,13 @@
 import crypto from 'node:crypto';
 import {
+  DEFAULT_BACKGROUND,
   MAX_PLAYERS,
+  THEMES,
+  type Ack,
+  type BackgroundInfo,
+  type CustomGame,
+  type CustomMode,
+  type CustomView,
   type ErrorCode,
   type GameListing,
   type HostState,
@@ -8,6 +15,7 @@ import {
   type PublicPlayer,
   type RoomState,
 } from '../shared/protocol';
+import { CUSTOM_MIN_ONLY, combineContent, parseCustom, tooFewMessage, type CustomItems } from './customContent';
 import { findGame, listGames } from './games/registry';
 import type { Cancel, Game, GameOptions, InputResult, Schedule } from './games/types';
 
@@ -47,7 +55,10 @@ export interface RoomDeps {
   random(): number;
   schedule: Schedule;
   timing: RoomTiming;
-  gameOptions: GameOptions;
+  /** Read every time a game starts, so edits made in the admin page apply to the next game. */
+  gameOptions(): GameOptions;
+  /** Uploaded background images (ids are `img:<id>`); built-in themes are added by the room. */
+  backgrounds?(): BackgroundInfo[];
   baseUrl(): string;
   onExpire(code: string): void;
 }
@@ -65,6 +76,12 @@ export interface PlayerRec {
   absenceTimer: Cancel | null;
 }
 
+interface OwnContent<G extends CustomGame = CustomGame> {
+  mode: CustomMode;
+  text: string;
+  items: CustomItems[G];
+}
+
 type Result<T extends object = object> = ({ ok: true } & T) | { ok: false; error: ErrorCode };
 
 export class Room {
@@ -77,6 +94,8 @@ export class Room {
   private game: Game | null = null;
   private readonly memory: Record<string, unknown> = {};
   private disposed = false;
+  private readonly own: { [G in CustomGame]: OwnContent<G> | null } = { quiz: null, funny: null, draw: null };
+  private background: string = DEFAULT_BACKGROUND;
 
   constructor(
     readonly code: string,
@@ -263,11 +282,62 @@ export class Room {
         onChange: () => this.broadcast(),
         memory: this.memory,
       },
-      this.deps.gameOptions,
+      this.optionsWithOwnContent(),
     );
     this.game.start();
     this.broadcast();
     return { ok: true };
+  }
+
+  /** The permanent lists as they are right now, plus or replaced by what the host entered for this room. */
+  private optionsWithOwnContent(): GameOptions {
+    const base = this.deps.gameOptions();
+    const { quiz, funny, draw } = this.own;
+    return {
+      quiz: quiz ? { ...base.quiz, questions: combineContent('quiz', base.quiz.questions, quiz.items, quiz.mode) } : base.quiz,
+      funny: funny ? { ...base.funny, prompts: combineContent('funny', base.funny.prompts, funny.items, funny.mode) } : base.funny,
+      draw: draw ? { ...base.draw, words: combineContent('draw', base.draw.words, draw.items, draw.mode) } : base.draw,
+    };
+  }
+
+  // ---- Room content and background ----
+
+  /** Sets (or, with empty text, clears) the host's own content for one game. Host only, lobby only. */
+  setCustom(by: Requester, data: { game: CustomGame; mode: CustomMode; text: string }): Ack<{ count: number }> {
+    if (by.role !== 'host') return { ok: false, error: 'not_allowed' };
+    if (this.game) return { ok: false, error: 'game_started' };
+    if (data.text.trim() === '') {
+      this.own[data.game] = null;
+      this.broadcast();
+      return { ok: true, count: 0 };
+    }
+    const parsed = parseCustom(data.game, data.text);
+    if (!parsed.ok) return { ok: false, error: 'invalid_custom', issues: parsed.issues };
+    if (data.mode === 'only' && parsed.items.length < CUSTOM_MIN_ONLY[data.game]) {
+      return { ok: false, error: 'custom_too_few', message: tooFewMessage(data.game) };
+    }
+    (this.own as Record<CustomGame, OwnContent | null>)[data.game] = { mode: data.mode, text: data.text, items: parsed.items };
+    this.broadcast();
+    return { ok: true, count: parsed.items.length };
+  }
+
+  private allBackgrounds(): BackgroundInfo[] {
+    return [...THEMES.map((t) => ({ id: t.id, name: t.name, url: null })), ...(this.deps.backgrounds?.() ?? [])];
+  }
+
+  setBackground(by: Requester, id: string): Result {
+    if (!this.mayControl(by)) return { ok: false, error: 'not_allowed' };
+    if (!this.allBackgrounds().some((b) => b.id === id)) return { ok: false, error: 'unknown_background' };
+    this.background = id;
+    this.broadcast();
+    return { ok: true };
+  }
+
+  /** Called when an uploaded image is deleted: a room that shows it goes back to the default theme. */
+  dropBackground(id: string): void {
+    if (this.background !== id) return;
+    this.background = DEFAULT_BACKGROUND;
+    this.broadcast();
   }
 
   toLobby(by: Requester): Result {
@@ -324,7 +394,19 @@ export class Room {
       ...this.base(true),
       joinUrl: `${this.deps.baseUrl()}/?code=${this.code}`,
       game: this.game?.hostView() ?? null,
+      custom: {
+        quiz: this.customView('quiz'),
+        funny: this.customView('funny'),
+        draw: this.customView('draw'),
+      },
+      background: this.background,
+      backgrounds: this.allBackgrounds(),
     };
+  }
+
+  private customView(game: CustomGame): CustomView | null {
+    const c = this.own[game];
+    return c ? { mode: c.mode, count: c.items.length, text: c.text } : null;
   }
 
   playerState(player: PlayerRec): PlayerState {

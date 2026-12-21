@@ -192,9 +192,9 @@ describe('rooms over real sockets', () => {
       }
     }
     c.socket.emit('player:join');
-    // An oversized payload (> 16 KB) makes Socket.IO drop that connection, nothing else.
+    // An oversized payload (> 256 KB) makes Socket.IO drop that connection, nothing else.
     const big = await client(url);
-    big.socket.emit('player:join', { code: 'ABCD', name: 'a'.repeat(100_000) });
+    big.socket.emit('player:join', { code: 'ABCD', name: 'a'.repeat(300_000) });
     await new Promise<void>((resolve) => big.socket.once('disconnect', () => resolve()));
     // the server is still healthy and a normal flow works
     const res = await fetch(`${url}/healthz`);

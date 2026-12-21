@@ -31,6 +31,11 @@ export class RoomManager {
     this.rooms.delete(code);
   }
 
+  /** An uploaded background was deleted: rooms showing it fall back to the default theme. */
+  dropBackground(id: string): void {
+    for (const room of this.rooms.values()) room.dropBackground(id);
+  }
+
   size(): number {
     return this.rooms.size;
   }

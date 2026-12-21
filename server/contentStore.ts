@@ -1,0 +1,265 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { drawWordsSchema, normalizeGuess, type DrawWord } from './games/draw';
+import { promptsSchema, type Prompt } from './games/funny';
+import { questionsSchema, type Question } from './games/quiz';
+
+export const CONTENT_SETS = ['quiz', 'funny', 'draw'] as const;
+export type ContentSet = (typeof CONTENT_SETS)[number];
+
+export interface ContentItems {
+  quiz: Question[];
+  funny: Prompt[];
+  draw: DrawWord[];
+}
+
+export const MAX_ITEMS = 2000;
+/** Smallest saved set, so a game always has enough material. */
+export const MIN_ITEMS: Record<ContentSet, number> = { quiz: 10, funny: 5, draw: 20 };
+
+/** `index` is the position of the bad item; -1 means the list as a whole. */
+export interface ItemIssue {
+  index: number;
+  field: string;
+  message: string;
+}
+
+export type ReplaceResult = { ok: true; count: number } | { ok: false; issues: ItemIssue[] };
+
+export interface ContentStoreOptions {
+  builtin: ContentItems;
+  /** Directory for mutable data. Without it the store lives in memory only and never touches disk. */
+  dataDir?: string;
+  warn?: (message: string) => void;
+}
+
+const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema } as const;
+
+/** Creates the data directory when missing and fails with a clear message when it is not writable. */
+export function ensureDataDir(dir: string): void {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, `.write-test-${crypto.randomBytes(4).toString('hex')}`);
+    fs.writeFileSync(probe, '');
+    fs.rmSync(probe);
+  } catch (err) {
+    throw new Error(`DATA_DIR "${dir}" is not writable: ${(err as Error).message}`);
+  }
+}
+
+export class ContentStore {
+  private readonly builtin: ContentItems;
+  private readonly lists: ContentItems;
+  private readonly custom: Record<ContentSet, boolean> = { quiz: false, funny: false, draw: false };
+  private readonly dir: string | null;
+
+  constructor(options: ContentStoreOptions) {
+    const warn = options.warn ?? ((m: string) => console.warn(m));
+    this.builtin = options.builtin;
+    this.lists = { ...options.builtin };
+    this.dir = options.dataDir ? path.join(options.dataDir, 'content') : null;
+    if (!this.dir) return;
+    for (const set of CONTENT_SETS) {
+      const file = this.file(set);
+      if (!fs.existsSync(file)) continue;
+      try {
+        const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+        const parsed = SCHEMAS[set].parse(raw);
+        if (parsed.length < MIN_ITEMS[set] || parsed.length > MAX_ITEMS) throw new Error(`${parsed.length} items`);
+        (this.lists as unknown as Record<ContentSet, unknown>)[set] = parsed;
+        this.custom[set] = true;
+      } catch (err) {
+        warn(`content: ${set}.json is invalid (${(err as Error).message.slice(0, 120)}), using the built-in list`);
+      }
+    }
+  }
+
+  private file(set: ContentSet, suffix = ''): string {
+    return path.join(this.dir!, `${set}${suffix}.json`);
+  }
+
+  get<S extends ContentSet>(set: S): ContentItems[S] {
+    return this.lists[set];
+  }
+
+  isCustom(set: ContentSet): boolean {
+    return this.custom[set];
+  }
+
+  /** Validates, writes atomically (temp file + rename, the previous file is kept as `<set>.prev.json`) and swaps the list. */
+  replace(set: ContentSet, input: unknown): ReplaceResult {
+    const checked = validateItems(set, input);
+    if (!checked.ok) return checked;
+    if (this.dir) {
+      try {
+        fs.mkdirSync(this.dir, { recursive: true });
+        const target = this.file(set);
+        if (fs.existsSync(target)) fs.copyFileSync(target, this.file(set, '.prev'));
+        const tmp = `${target}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+        fs.writeFileSync(tmp, JSON.stringify(checked.items, null, 1), 'utf8');
+        fs.renameSync(tmp, target);
+      } catch (err) {
+        throw new Error(`content: cannot write ${set}.json: ${(err as Error).message}`);
+      }
+    }
+    (this.lists as unknown as Record<ContentSet, unknown>)[set] = checked.items;
+    this.custom[set] = true;
+    return { ok: true, count: checked.items.length };
+  }
+
+  /** Drops the override and goes back to the built-in list. */
+  reset(set: ContentSet): void {
+    if (this.dir) fs.rmSync(this.file(set), { force: true });
+    (this.lists as unknown as Record<ContentSet, unknown>)[set] = this.builtin[set];
+    this.custom[set] = false;
+  }
+}
+
+// ---- Validation of the lists sent by the admin page ----
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
+
+function str(obj: Record<string, unknown>, field: string, label: string, max: number, issues: ItemIssue[], index: number, optional = false): string | undefined {
+  const v = obj[field];
+  if (v === undefined || v === null || (typeof v === 'string' && v.trim() === '')) {
+    if (!optional) issues.push({ index, field, message: `${label}: заполните поле.` });
+    return undefined;
+  }
+  if (typeof v !== 'string') {
+    issues.push({ index, field, message: `${label}: нужен текст.` });
+    return undefined;
+  }
+  const t = v.replace(/\s+/g, ' ').trim();
+  if (Array.from(t).length > max) {
+    issues.push({ index, field, message: `${label}: не больше ${max} символов.` });
+    return undefined;
+  }
+  if (CONTROL.test(t)) {
+    issues.push({ index, field, message: `${label}: недопустимые символы.` });
+    return undefined;
+  }
+  return t;
+}
+
+/** A fresh id for an item that came without one. */
+function generateId(set: ContentSet, used: Set<string>): string {
+  let id: string;
+  do id = `a-${set}-${crypto.randomBytes(4).toString('hex')}`;
+  while (used.has(id));
+  used.add(id);
+  return id;
+}
+
+export function validateItems<S extends ContentSet>(
+  set: S,
+  input: unknown,
+): { ok: true; items: ContentItems[S] } | { ok: false; issues: ItemIssue[] } {
+  if (!Array.isArray(input)) return { ok: false, issues: [{ index: -1, field: 'items', message: 'Ожидался список.' }] };
+  if (input.length > MAX_ITEMS) return { ok: false, issues: [{ index: -1, field: 'items', message: `Слишком много записей: не больше ${MAX_ITEMS}.` }] };
+  const issues: ItemIssue[] = [];
+  if (input.length < MIN_ITEMS[set]) {
+    issues.push({ index: -1, field: 'items', message: `Нужно минимум ${MIN_ITEMS[set]} записей, сейчас ${input.length}.` });
+  }
+  const usedIds = new Set<string>();
+  // Keep ids that are already present first, so a generated id can never take one that comes later in the list.
+  for (const raw of input) {
+    if (isObj(raw) && typeof raw.id === 'string') usedIds.add(raw.id);
+  }
+  const seenIds = new Set<string>();
+  const seenText = new Set<string>();
+  const items: unknown[] = [];
+
+  input.forEach((raw, index) => {
+    if (!isObj(raw)) {
+      issues.push({ index, field: 'item', message: 'Неверная запись.' });
+      return;
+    }
+    const before = issues.length;
+    // Ids that came with the item are checked against `seenIds`; missing ones are generated from `usedIds`.
+    let id: string;
+    if (typeof raw.id === 'string' && raw.id !== '') {
+      if (raw.id.length > 64 || !/^[\w.-]+$/.test(raw.id)) {
+        issues.push({ index, field: 'id', message: 'Недопустимый идентификатор.' });
+        id = '';
+      } else if (seenIds.has(raw.id)) {
+        issues.push({ index, field: 'id', message: 'Повторяющийся идентификатор.' });
+        id = '';
+      } else id = raw.id;
+    } else id = generateId(set, usedIds);
+    seenIds.add(id);
+
+    if (set === 'quiz') {
+      const question = str(raw, 'question', 'Вопрос', 300, issues, index);
+      const category = str(raw, 'category', 'Категория', 40, issues, index, true) ?? 'Своё';
+      const fact = str(raw, 'fact', 'Факт', 400, issues, index, true);
+      const options: string[] = [];
+      if (!Array.isArray(raw.options) || raw.options.length !== 4) {
+        issues.push({ index, field: 'options', message: 'Нужно ровно 4 варианта ответа.' });
+      } else {
+        raw.options.forEach((_, k) => {
+          const o = str({ v: (raw.options as unknown[])[k] }, 'v', `Ответ ${k + 1}`, 200, issues, index);
+          if (o !== undefined) options.push(o);
+        });
+        if (options.length === 4 && new Set(options.map((o) => o.toLowerCase())).size !== 4) {
+          issues.push({ index, field: 'options', message: 'Варианты ответа не должны повторяться.' });
+        }
+      }
+      const ci = raw.correctIndex;
+      if (typeof ci !== 'number' || !Number.isInteger(ci) || ci < 0 || ci > 3) {
+        issues.push({ index, field: 'correctIndex', message: 'Отметьте правильный ответ.' });
+      }
+      if (question !== undefined) {
+        const key = question.toLowerCase();
+        if (seenText.has(key)) issues.push({ index, field: 'question', message: 'Такой вопрос уже есть в списке.' });
+        seenText.add(key);
+      }
+      if (issues.length === before) items.push({ id, category, question, options, correctIndex: ci, ...(fact ? { fact } : {}) });
+    } else if (set === 'funny') {
+      const text = str(raw, 'text', 'Задание', 300, issues, index);
+      if (text !== undefined) {
+        const key = text.toLowerCase();
+        if (seenText.has(key)) issues.push({ index, field: 'text', message: 'Такое задание уже есть в списке.' });
+        seenText.add(key);
+      }
+      if (issues.length === before) items.push({ id, text });
+    } else {
+      const word = str(raw, 'word', 'Слово', 30, issues, index);
+      const aliases: string[] = [];
+      if (raw.aliases !== undefined && raw.aliases !== null) {
+        if (!Array.isArray(raw.aliases) || raw.aliases.length > 8) {
+          issues.push({ index, field: 'aliases', message: 'Синонимов не больше 8.' });
+        } else {
+          for (const a of raw.aliases) {
+            const t = str({ v: a }, 'v', 'Синоним', 30, issues, index, true);
+            if (t !== undefined) aliases.push(t);
+          }
+        }
+      }
+      if (word !== undefined) {
+        const key = normalizeGuess(word);
+        if (!key) issues.push({ index, field: 'word', message: 'Слово: в нём нет букв.' });
+        else if (seenText.has(key)) issues.push({ index, field: 'word', message: 'Такое слово уже есть в списке.' });
+        seenText.add(key);
+      }
+      if (issues.length === before) items.push({ id, word, ...(aliases.length ? { aliases } : {}) });
+    }
+  });
+
+  if (issues.length) return { ok: false, issues };
+  // Last guard: the same schema the built-in lists pass.
+  const parsed = SCHEMAS[set].safeParse(items);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      issues: parsed.error.issues.slice(0, 20).map((i) => ({
+        index: typeof i.path[0] === 'number' ? i.path[0] : -1,
+        field: String(i.path[1] ?? 'items'),
+        message: 'Запись не прошла проверку.',
+      })),
+    };
+  }
+  return { ok: true, items: parsed.data as ContentItems[S] };
+}

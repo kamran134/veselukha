@@ -4,10 +4,12 @@ import { MAX_PLAYERS, type HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { request } from '../socket';
 import { Chip, playersWord } from '../ui';
+import { SettingsModal } from './SettingsModal';
 
 export function Lobby({ state }: { state: HostState }) {
   const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [settings, setSettings] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -38,7 +40,12 @@ export function Lobby({ state }: { state: HostState }) {
       </section>
 
       <section className="lobby-main">
-        <h1 className="logo">Веселуха</h1>
+        <div className="lobby-head">
+          <h1 className="logo">Веселуха</h1>
+          <button type="button" className="btn btn-small" onClick={() => setSettings(true)}>
+            ⚙ Настройки
+          </button>
+        </div>
         <div className="card">
           <p className="label">
             Игроки: {state.players.length} из {MAX_PLAYERS}
@@ -55,6 +62,12 @@ export function Lobby({ state }: { state: HostState }) {
             <div key={g.id} className={`game-card${g.enabled ? '' : ' game-off'}`}>
               <h2>{g.title}</h2>
               <p className="game-desc">{g.description}</p>
+              {g.id in state.custom && state.custom[g.id as keyof typeof state.custom] ? (
+                <p className="custom-note">
+                  свои: {state.custom[g.id as keyof typeof state.custom]!.count},{' '}
+                  {state.custom[g.id as keyof typeof state.custom]!.mode === 'mix' ? 'вместе со стандартными' : 'только свои'}
+                </p>
+              ) : null}
               {g.enabled ? (
                 <>
                   <button className="btn btn-big" disabled={!g.canStart} onClick={() => void start(g.id)}>
@@ -79,6 +92,7 @@ export function Lobby({ state }: { state: HostState }) {
               : 'Ждём игроков. Начать может и экран, и первый игрок (VIP).')}
         </p>
       </section>
+      {settings ? <SettingsModal state={state} onClose={() => setSettings(false)} /> : null}
     </div>
   );
 }

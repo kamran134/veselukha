@@ -21,6 +21,9 @@ COPY tsconfig.json ./
 COPY shared ./shared
 COPY server ./server
 COPY --from=build /app/dist ./dist
+# Mutable data (edited content, uploaded backgrounds) lives in a volume mounted here.
+RUN mkdir -p /data && chown node:node /data
+ENV DATA_DIR=/data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \

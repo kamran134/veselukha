@@ -10,8 +10,13 @@ services:
     environment:
       PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in deploy/.env}
       TRUST_PROXY: ${TRUST_PROXY:-1}
+      DATA_DIR: /data
+      # Empty switches the admin page off; otherwise at least 12 characters.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3400}:3000"
+    volumes:
+      - data:/data
     read_only: true
     tmpfs:
       - /tmp
@@ -23,3 +28,6 @@ services:
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  data:

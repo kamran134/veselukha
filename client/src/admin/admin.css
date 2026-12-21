@@ -1,0 +1,32 @@
+.admin { max-width: 1000px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; align-content: start; font-size: 1rem; }
+.admin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.admin .logo { font-size: 1.8rem; }
+.admin .card { display: grid; gap: 12px; }
+.admin .login { max-width: 420px; }
+.admin .editor { display: grid; gap: 12px; }
+.admin .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.admin .count { font-weight: 800; }
+.admin .search { max-width: 260px; min-height: 40px; font-size: 16px; margin-left: auto; }
+.admin .input { min-height: 44px; font-size: 16px; border-radius: 12px; }
+.admin .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.admin .row { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; }
+.admin .row-bad { border-color: var(--bad); }
+.admin .row-n { font-weight: 900; color: var(--violet); padding-top: 10px; text-align: right; }
+.admin .row-fields { display: grid; gap: 8px; min-width: 0; }
+.admin .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admin .answer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.admin .answer input[type='radio'] { width: 1.3em; height: 1.3em; accent-color: var(--good); }
+.admin .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admin .row-del { min-width: 40px; padding: 0 10px; }
+.admin .upload .input { max-width: 280px; }
+.admin .thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.admin .thumb { display: grid; gap: 8px; padding: 10px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; }
+.admin .thumb img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid var(--ink); border-radius: 8px; background: var(--cream); }
+.admin .thumb-name { font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .admin { padding: 10px; }
+  .admin .answers, .admin .pair { grid-template-columns: 1fr; }
+  .admin .search { max-width: none; width: 100%; margin-left: 0; }
+  .admin .row { grid-template-columns: minmax(0, 1fr) auto; }
+  .admin .row-n { display: none; }
+}

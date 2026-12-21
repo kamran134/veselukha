@@ -10,3 +10,4 @@ deploy
 Dockerfile
 .dockerignore
 .github
+data

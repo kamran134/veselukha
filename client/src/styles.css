@@ -298,3 +298,65 @@ button:disabled { cursor: not-allowed; }
 .d-done.on { background: var(--teal); }
 .d-swap { flex: none; min-height: 48px; padding: 0 14px; font-size: 0.9rem; }
 .d-note { text-align: center; font-size: 0.85rem; }
+
+/* ---------- Shared small controls ---------- */
+.small { font-size: 0.9rem; }
+.btn-small { min-height: 40px; padding: 0 16px; font-size: 1rem; }
+.host .btn-small { font-size: 1em; min-height: 2.4em; }
+.btn-plain { background: var(--paper); }
+.btn-plain:disabled { background: #efe9dc; }
+.note-ok { color: #137546; font-weight: 700; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { min-height: 40px; padding: 0 16px; font-weight: 800; background: var(--paper); border: 3px solid var(--ink); border-radius: 999px; }
+.tab.on { background: var(--mustard); }
+code { background: rgba(35, 31, 43, 0.08); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+
+/* ---------- Host themes and backgrounds ---------- */
+/* Text that sits directly on the background uses --on-bg*, so each theme keeps it readable. */
+.host { position: relative; isolation: isolate; --on-bg: var(--ink); --on-bg-muted: var(--muted); --on-bg-accent: var(--violet); --pill-bg: var(--ink); --pill-fg: var(--cream); }
+.host .q-text, .host .f-prompt, .host .d-word, .host .q-head { color: var(--on-bg); }
+.host .hint, .host .center .muted { color: var(--on-bg-muted); }
+.host .f-lead, .host .d-pattern { color: var(--on-bg-accent); }
+.host .label { color: var(--on-bg-muted); }
+.host .card .label, .host .game-card .label { color: var(--muted); }
+.host .pill { background: var(--pill-bg); color: var(--pill-fg); }
+.host .pill-alt { background: var(--violet); color: var(--cream); }
+
+.host.theme-night { background: radial-gradient(circle at 12% 8%, rgba(123, 92, 224, 0.28) 0 120px, transparent 121px), radial-gradient(circle at 92% 92%, rgba(31, 181, 166, 0.18) 0 160px, transparent 161px), #1c1830; background-attachment: fixed; --on-bg: #f7f1e3; --on-bg-muted: #cbc4da; --on-bg-accent: #bba9ff; --pill-bg: #f7f1e3; --pill-fg: #231f2b; }
+.host.theme-night .logo { text-shadow: 3px 3px 0 #000; }
+.host.theme-mint { background: radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.6) 0 110px, transparent 111px), radial-gradient(circle at 90% 90%, rgba(31, 181, 166, 0.25) 0 150px, transparent 151px), #d3f3e9; background-attachment: fixed; --on-bg-muted: #54505e; --on-bg-accent: #5f3fc4; }
+.host.theme-sunset { background: linear-gradient(160deg, #ffe2b3 0%, #ffb9a1 55%, #eab0e0 100%); background-attachment: fixed; --on-bg-muted: #4b4458; --on-bg-accent: #5a3ab8; }
+.host-bg { position: fixed; inset: 0; z-index: -1; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.host-bg::after { content: ''; position: absolute; inset: 0; background: rgba(255, 244, 224, 0.8); }
+.host.theme-image { --on-bg-muted: #54505e; }
+
+.lobby-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.custom-note { font-size: 0.8em; font-weight: 700; color: var(--violet); }
+
+/* ---------- Host settings dialog ---------- */
+.settings-overlay { padding: 2vmin; }
+.modal { width: min(1100px, 100%); max-height: 94vh; overflow: auto; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 22px; display: grid; gap: 14px; font-size: 0.8em; text-align: left; }
+.modal:focus { outline: none; }
+.modal h2 { font-size: 1.6em; }
+.modal h3 { font-size: 1.2em; margin-bottom: 8px; }
+.modal .muted, .modal .label { color: var(--muted); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+.modal-col { display: grid; gap: 10px; min-width: 0; align-content: start; }
+.bg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 10px; max-height: 42vh; overflow: auto; padding: 4px; }
+.bg-thumb { display: grid; gap: 4px; padding: 6px; background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; font-weight: 700; text-align: center; }
+.bg-thumb.on { background: var(--mustard); outline: 3px solid var(--violet); outline-offset: 1px; }
+.bg-preview { display: block; aspect-ratio: 16 / 9; border: 2px solid var(--ink); border-radius: 8px; background: var(--cream) center / cover no-repeat; }
+.bg-preview.theme-night { background: #1c1830; }
+.bg-preview.theme-mint { background: #d3f3e9; }
+.bg-preview.theme-sunset { background: linear-gradient(160deg, #ffe2b3, #ffb9a1 55%, #eab0e0); }
+.bg-name { overflow-wrap: anywhere; font-size: 0.9em; }
+.custom-text { min-height: 9em; padding: 10px 14px; font-size: 1em; line-height: 1.3; font-family: inherit; resize: vertical; }
+.mode { display: flex; flex-wrap: wrap; gap: 6px 20px; font-weight: 700; }
+.mode input { width: 1.1em; height: 1.1em; accent-color: var(--violet); }
+.modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.issues { margin: 4px 0 0; padding-left: 1.2em; font-weight: 600; }
+@media (max-width: 900px) {
+  .modal-body { grid-template-columns: 1fr; }
+  .lobby-head { flex-wrap: wrap; }
+}

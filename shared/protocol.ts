@@ -32,10 +32,21 @@ export const ERROR_CODES = [
   'too_fast',
   'rate_limited',
   'server_busy',
+  'invalid_custom',
+  'custom_too_few',
+  'unknown_background',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-export type Ack<T extends object = object> = ({ ok: true } & T) | { ok: false; error: ErrorCode };
+/** One problem in the text of room content; `line` is 1-based. */
+export interface CustomIssue {
+  line: number;
+  message: string;
+}
+
+export type Ack<T extends object = object> =
+  | ({ ok: true } & T)
+  | { ok: false; error: ErrorCode; /** Russian text for the user, when the code alone is not enough. */ message?: string; issues?: CustomIssue[] };
 
 // ---- Client -> server payloads ----
 
@@ -62,6 +73,30 @@ export const playerJoinSchema = z.object({ code: codeSchema, name: nameSchema })
 export const playerResumeSchema = z.object({ code: codeSchema, playerToken: tokenSchema });
 export const gameStartSchema = z.object({ gameId: z.string().max(32) });
 export const gameInputSchema = z.object({ payload: z.unknown() });
+
+// ---- Room content and background (host only) ----
+
+export const CUSTOM_GAMES = ['quiz', 'funny', 'draw'] as const;
+export type CustomGame = (typeof CUSTOM_GAMES)[number];
+export const CUSTOM_MODES = ['only', 'mix'] as const;
+export type CustomMode = (typeof CUSTOM_MODES)[number];
+export const CUSTOM_TEXT_MAX = 60_000;
+
+export const hostCustomSchema = z.object({
+  game: z.enum(CUSTOM_GAMES),
+  mode: z.enum(CUSTOM_MODES),
+  text: z.string().max(CUSTOM_TEXT_MAX),
+});
+export const hostBackgroundSchema = z.object({ id: z.string().max(64) });
+
+/** Built-in themes of the shared screen; uploaded images are `img:<id>`. */
+export const THEMES = [
+  { id: 'theme:default', name: 'Классика' },
+  { id: 'theme:night', name: 'Ночь' },
+  { id: 'theme:mint', name: 'Мята' },
+  { id: 'theme:sunset', name: 'Закат' },
+] as const;
+export const DEFAULT_BACKGROUND = 'theme:default';
 
 export const quizAnswerSchema = z.object({ answer: z.number().int().min(0).max(3) });
 
@@ -366,10 +401,27 @@ interface BaseState {
   games: GameListing[];
 }
 
+/** What the host typed for one game of this room (shown back to the host only). */
+export interface CustomView {
+  mode: CustomMode;
+  count: number;
+  text: string;
+}
+
+export interface BackgroundInfo {
+  id: string;
+  name: string;
+  /** Null for built-in themes. */
+  url: string | null;
+}
+
 export interface HostState extends BaseState {
   role: 'host';
   joinUrl: string;
   game: GameHostView | null;
+  custom: Record<CustomGame, CustomView | null>;
+  background: string;
+  backgrounds: BackgroundInfo[];
 }
 
 export interface PlayerState extends BaseState {

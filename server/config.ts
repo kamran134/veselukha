@@ -1,9 +1,17 @@
+import path from 'node:path';
+
 export interface Config {
   port: number;
   production: boolean;
   publicUrl?: string;
   trustProxy: number;
+  /** Directory for mutable data (edited content, uploaded backgrounds). */
+  dataDir: string;
+  /** Unset: the admin page is switched off. */
+  adminPassword?: string;
 }
+
+export const ADMIN_PASSWORD_MIN = 12;
 
 /** Reads and validates the environment. Throws an Error with a human-readable message. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -31,5 +39,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const port = portRaw ? Number(portRaw) : 3000;
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT must be an integer between 0 and 65535');
 
-  return { port, production, publicUrl, trustProxy };
+  const dataDir = path.resolve(env.DATA_DIR?.trim() || './data');
+
+  const adminPassword = env.ADMIN_PASSWORD || undefined;
+  if (adminPassword !== undefined && adminPassword.length < ADMIN_PASSWORD_MIN) {
+    throw new Error(`ADMIN_PASSWORD must be at least ${ADMIN_PASSWORD_MIN} characters (or unset to switch the admin page off)`);
+  }
+
+  return { port, production, publicUrl, trustProxy, dataDir, adminPassword };
 }

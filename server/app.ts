@@ -8,11 +8,17 @@ import { z } from 'zod';
 import {
   gameInputSchema,
   gameStartSchema,
+  hostBackgroundSchema,
+  hostCustomSchema,
   hostResumeSchema,
   playerJoinSchema,
   playerResumeSchema,
   type Ack,
 } from '../shared/protocol';
+import { createAdminRouter, createMediaRouter } from './admin';
+import { BackgroundStore } from './backgrounds';
+import { ADMIN_PASSWORD_MIN } from './config';
+import { ContentStore, ensureDataDir } from './contentStore';
 import { DEFAULT_DRAW_TIMING, loadDrawWords, type DrawOptions, type DrawWord } from './games/draw';
 import { DEFAULT_FUNNY_TIMING, loadPrompts, type FunnyOptions, type Prompt } from './games/funny';
 import { DEFAULT_QUIZ_TIMING, loadQuestions, type Question, type QuizOptions } from './games/quiz';
@@ -21,7 +27,7 @@ import { DEFAULT_ROOM_TIMING, type Room, type RoomTiming } from './room';
 import { RoomManager } from './roomManager';
 import { pickLanAddress } from './lan';
 import { RateLimiter, clientIp, isOriginAllowed } from './security';
-import type { Schedule } from './games/types';
+import type { GameOptions, Schedule } from './games/types';
 
 export interface AppOptions {
   /** Overrides the address shown on the host screen (env PUBLIC_URL). */
@@ -43,6 +49,15 @@ export interface AppOptions {
   /** Number of trusted reverse-proxy hops (X-Forwarded-For); 0 = ignore the header. */
   trustProxy?: number;
   limits?: Partial<Limits>;
+  /**
+   * Directory for edited content and uploaded backgrounds (env DATA_DIR). Without it the content lives in
+   * memory only: `questions`, `prompts` and `words` then seed a store that never touches disk.
+   */
+  dataDir?: string;
+  /** Switches the admin page on (at least 12 characters); unset: `/api/admin/*` answers 404. */
+  adminPassword?: string;
+  /** Receives one line per admin change. Defaults to console.log. */
+  adminLog?: (line: string) => void;
 }
 
 export interface Limits {
@@ -56,7 +71,8 @@ export const DEFAULT_LIMITS: Limits = {
   failedAuthPerMin: 20,
   createPerMin: 10,
   maxRooms: 200,
-  maxPayloadBytes: 16 * 1024,
+  // Room content text may be up to 60 000 characters (about 180 KB in UTF-8).
+  maxPayloadBytes: 256 * 1024,
 };
 
 export interface RunningApp {
@@ -91,12 +107,25 @@ export function createApp(options: AppOptions = {}): RunningApp {
     createLimit.prune();
   }, 60_000);
   pruneTimer.unref();
-  const questions = options.questions ?? loadQuestions();
-  const quiz: QuizOptions = { ...DEFAULT_QUIZ_TIMING, ...options.quiz, questions };
-  const prompts = options.prompts ?? loadPrompts();
-  const funny: FunnyOptions = { ...DEFAULT_FUNNY_TIMING, ...options.funny, prompts };
-  const words = options.words ?? loadDrawWords();
-  const draw: DrawOptions = { ...DEFAULT_DRAW_TIMING, ...options.draw, words };
+  if (options.adminPassword !== undefined && options.adminPassword.length < ADMIN_PASSWORD_MIN) {
+    throw new Error(`ADMIN_PASSWORD must be at least ${ADMIN_PASSWORD_MIN} characters`);
+  }
+  if (options.dataDir) ensureDataDir(options.dataDir);
+  const store = new ContentStore({
+    builtin: {
+      quiz: options.questions ?? loadQuestions(),
+      funny: options.prompts ?? loadPrompts(),
+      draw: options.words ?? loadDrawWords(),
+    },
+    dataDir: options.dataDir,
+  });
+  const backgrounds = options.dataDir ? new BackgroundStore(options.dataDir) : null;
+  // Read at the start of every game, so the admin page's edits apply to the next game without a restart.
+  const gameOptions = (): GameOptions => ({
+    quiz: { ...DEFAULT_QUIZ_TIMING, ...options.quiz, questions: store.get('quiz') },
+    funny: { ...DEFAULT_FUNNY_TIMING, ...options.funny, prompts: store.get('funny') },
+    draw: { ...DEFAULT_DRAW_TIMING, ...options.draw, words: store.get('draw') },
+  });
   const timing: RoomTiming = { ...DEFAULT_ROOM_TIMING, ...options.timing };
   const staticDir = options.staticDir ?? path.resolve(import.meta.dirname, '../dist/client');
   const indexHtml = path.join(staticDir, 'index.html');
@@ -117,6 +146,25 @@ export function createApp(options: AppOptions = {}): RunningApp {
   app.get('/healthz', (_req, res) => {
     res.type('text/plain').send('ok');
   });
+  app.use(
+    '/api/admin',
+    createAdminRouter({
+      password: options.adminPassword,
+      production: !!options.production,
+      publicUrl: options.publicUrl,
+      trustProxy,
+      store,
+      backgrounds,
+      now: nowFn,
+      onBackgroundDeleted: (id) => manager.dropBackground(id),
+      log: options.adminLog,
+    }),
+  );
+  // Unknown API and media paths must never fall through to the single-page app below.
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'not_found' });
+  });
+  app.use('/media', createMediaRouter(backgrounds));
   if (fs.existsSync(indexHtml)) {
     app.use(
       express.static(staticDir, {
@@ -164,7 +212,9 @@ export function createApp(options: AppOptions = {}): RunningApp {
     random: options.random ?? Math.random,
     schedule: options.schedule ?? realSchedule,
     timing,
-    gameOptions: { quiz, funny, draw },
+    gameOptions,
+    backgrounds: () =>
+      (backgrounds?.all() ?? []).map((b) => ({ id: `img:${b.id}`, name: b.name, url: `/media/backgrounds/${b.file}` })),
     baseUrl,
     onExpire,
   }));
@@ -243,6 +293,20 @@ export function createApp(options: AppOptions = {}): RunningApp {
       const by = requester();
       if (!room || !by) return { ok: false, error: 'not_in_room' };
       return room.startGame(by, data.gameId);
+    });
+
+    on(socket, 'host:setCustom', hostCustomSchema, (data): Ack<{ count: number }> => {
+      const room = roomOf();
+      const by = requester();
+      if (!room || !by) return { ok: false, error: 'not_in_room' };
+      return room.setCustom(by, data);
+    });
+
+    on(socket, 'host:setBackground', hostBackgroundSchema, (data): Ack => {
+      const room = roomOf();
+      const by = requester();
+      if (!room || !by) return { ok: false, error: 'not_in_room' };
+      return room.setBackground(by, data.id);
     });
 
     on(socket, 'game:toLobby', z.unknown(), (): Ack => {

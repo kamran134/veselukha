@@ -18,7 +18,7 @@ function setup() {
     random: seeded(3),
     schedule: clock.schedule,
     timing: DEFAULT_ROOM_TIMING,
-    gameOptions: { quiz: QUIZ_OPTS(fakeQuestions(12), 3), funny: FUNNY_OPTS(fakePrompts(12), 3), draw: DRAW_OPTS(fakeWords(22)) },
+    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), 3), funny: FUNNY_OPTS(fakePrompts(12), 3), draw: DRAW_OPTS(fakeWords(22)) }),
     baseUrl: () => 'http://x',
     onExpire,
   });
