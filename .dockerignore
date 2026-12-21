@@ -6,5 +6,6 @@ dist
 .env
 .env.*
 docs
+deploy
 Dockerfile
 .dockerignore

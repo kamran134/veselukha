@@ -41,7 +41,10 @@ describe('origin check', () => {
     expect(isOriginAllowed('https://evil.com', 'https://example.com')).toBe(false);
     expect(isOriginAllowed('http://example.com', 'https://example.com')).toBe(false);
     expect(isOriginAllowed('https://example.com.evil.com', 'https://example.com')).toBe(false);
-    expect(isOriginAllowed(undefined, 'https://example.com')).toBe(false);
+    expect(isOriginAllowed('', 'https://example.com')).toBe(false);
+    expect(isOriginAllowed('null', 'https://example.com')).toBe(false);
+    // Browsers send no Origin on same-origin GET: rejecting it would lock every player out.
+    expect(isOriginAllowed(undefined, 'https://example.com')).toBe(true);
     expect(isOriginAllowed('not a url', 'https://example.com')).toBe(false);
   });
 });

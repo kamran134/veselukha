@@ -230,8 +230,9 @@ describe('production behaviour', () => {
     const prod = await start({ production: true, publicUrl: 'https://example.com' });
     const bad = new Client(prod.url, { Origin: 'https://evil.example' });
     await expect(bad.connected()).rejects.toBeTruthy();
-    const none = new Client(prod.url);
-    await expect(none.connected()).rejects.toBeTruthy();
+    // A page's first polling request is a same-origin GET, which browsers send without Origin.
+    const polling = await fetch(`${prod.url}/socket.io/?EIO=4&transport=polling`);
+    expect(polling.status).toBe(200);
     const good = new Client(prod.url, { Origin: 'https://example.com' });
     await good.connected();
     expect(await good.req('host:create')).toMatchObject({ ok: true });

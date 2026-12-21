@@ -6,7 +6,7 @@ const SERVER = 'http://localhost:3000';
 export default defineConfig({
   root: 'client',
   plugins: [react()],
-  build: { outDir: '../dist/client', emptyOutDir: true },
+  build: { outDir: '../dist/client', emptyOutDir: true, target: ['es2020', 'safari14', 'chrome87', 'firefox78'] },
   server: {
     host: true,
     port: 5173,

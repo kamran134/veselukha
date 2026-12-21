@@ -52,9 +52,13 @@ export function clientIp(headers: IncomingHttpHeaders, remoteAddress: string | u
   return remoteAddress ?? 'unknown';
 }
 
-/** Socket.IO `allowRequest` check: only the configured origin may open a socket. */
+/**
+ * Socket.IO `allowRequest` check: another site's page may not open a socket. Browsers omit Origin on
+ * same-origin GET (the first polling request) and always send it cross-origin and for WebSocket, so a
+ * missing header is accepted.
+ */
 export function isOriginAllowed(origin: string | undefined, publicUrl: string): boolean {
-  if (!origin) return false;
+  if (origin === undefined) return true;
   try {
     return new URL(origin).origin === new URL(publicUrl).origin;
   } catch {
