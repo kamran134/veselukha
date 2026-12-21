@@ -9,7 +9,7 @@ Code and comments in English, all UI text in Russian. Single npm package: Expres
 - Local prod-like: `npm run build` then `npm start` (one port, `PORT` default 3000, 0.0.0.0; host screen /host).
 - Check: `npm run typecheck`, `npm test` (vitest, ~3 s; one file: `npx vitest run tests/quiz.test.ts`), `npm run build`.
 - Env: `PORT`, `PUBLIC_URL` (QR/join address; REQUIRED when `NODE_ENV=production`, startup fails without it; also the only allowed socket origin there), `TRUST_PROXY` (proxy hops, default 0), `NODE_ENV`.
-- Deploy: not live yet. `deploy/compose.yml` + `deploy/.env` (from `.env.example`) + `deploy/nginx.conf.example`, steps in README. Verify from outside: `node scripts/smoke.mjs <url>` (room, 3 players, game start). The repo is public: no server details in it.
+- Deploy: live at https://veselukha.game.org.az (Cloudflare, nginx, `deploy/compose.yml`). Update after push, on the server in `/opt/veselukha`: `git pull --ff-only && docker compose -f deploy/compose.yml up -d --build`; it ends running games. Verify: `node scripts/smoke.mjs https://veselukha.game.org.az`. The repo is public: no other server details in it.
 - Port 3000 may be the owner's own running copy: test on `-Port 3055`, never kill it. `npm run build` replaces the client it serves, so ask them to restart after protocol changes.
 - Health: `GET /healthz`. Rooms live in memory: single instance only, restart ends running games.
 - Windows firewall must allow inbound TCP on the port for phones to connect (see README.md).
