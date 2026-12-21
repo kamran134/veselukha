@@ -5,6 +5,8 @@ export interface Config {
   production: boolean;
   publicUrl?: string;
   trustProxy: number;
+  /** Most rooms at once; more are refused with `server_busy`. */
+  maxRooms: number;
   /** Directory for mutable data (edited content, uploaded backgrounds). */
   dataDir: string;
   /** Unset: the admin page is switched off. */
@@ -53,5 +55,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error('DATABASE_URL must start with postgres:// or postgresql:// (or be unset to run without a database)');
   }
 
-  return { port, production, publicUrl, trustProxy, dataDir, adminPassword, databaseUrl };
+  const roomsRaw = env.MAX_ROOMS?.trim() ?? '';
+  const maxRooms = roomsRaw === '' ? 200 : Number(roomsRaw);
+  if (!Number.isInteger(maxRooms) || maxRooms < 1 || maxRooms > 10_000) throw new Error('MAX_ROOMS must be an integer between 1 and 10000');
+
+  return { port, production, publicUrl, trustProxy, maxRooms, dataDir, adminPassword, databaseUrl };
 }

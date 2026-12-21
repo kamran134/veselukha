@@ -19,6 +19,7 @@ try {
     publicUrl: config.publicUrl,
     production: config.production,
     trustProxy: config.trustProxy,
+    limits: { maxRooms: config.maxRooms },
     dataDir: config.dataDir,
     adminPassword: config.adminPassword,
     db,

@@ -37,6 +37,7 @@ services:
       DATABASE_URL: postgres://veselukha:${POSTGRES_PASSWORD}@db:5432/veselukha
       PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in deploy/.env}
       TRUST_PROXY: ${TRUST_PROXY:-1}
+      MAX_ROOMS: ${MAX_ROOMS:-200}
       DATA_DIR: /data
       # Empty switches the admin page off; otherwise at least 12 characters.
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

@@ -8,6 +8,7 @@ OUT=/var/backups/veselukha
 KEEP=14
 
 mkdir -p "$OUT"
+chmod 700 "$OUT"  # dumps hold player names
 cd "$DIR"
 tmp="$OUT/.partial.$$"
 trap 'rm -f "$tmp"' EXIT
