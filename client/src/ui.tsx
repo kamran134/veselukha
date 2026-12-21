@@ -25,10 +25,10 @@ export function Chip({ player, extra }: { player: Pick<PublicPlayer, 'name' | 'c
   );
 }
 
-export function TimerBar({ fraction }: { fraction: number }) {
+export function TimerBar({ fraction, urgent }: { fraction: number; urgent?: boolean }) {
   return (
     <div className="timer" role="progressbar" aria-hidden="true">
-      <div className="timer-fill" style={{ transform: `scaleX(${fraction})` }} />
+      <div className={`timer-fill${urgent ? ' urgent' : ''}`} style={{ transform: `scaleX(${fraction})` }} />
     </div>
   );
 }

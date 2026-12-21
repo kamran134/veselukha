@@ -5,6 +5,7 @@ import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
 import { request } from '../socket';
 import { Chip, TimerBar, letterCount } from '../ui';
+import { Confetti } from './Confetti';
 import { Standings } from './Standings';
 
 export function DrawHost({ state, game }: { state: HostState; game: DrawHostView }) {
@@ -14,6 +15,8 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
   const connected = state.players.filter((p) => p.connected);
   const winners = game.standings.filter((s) => s.place === 1);
   const timed = game.phase === 'draw' || game.phase === 'guess';
+  const urgent = timed && ms > 0 && ms <= 5000;
+  const secs = Math.ceil(ms / 1000);
   const artist = game.artistId ? byId.get(game.artistId) : undefined;
 
   const toLobby = async () => {
@@ -26,10 +29,14 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
       {game.phase !== 'final' ? (
         <header className="q-head">
           <span className="pill">{game.phase === 'draw' ? 'Рисуем!' : `Рисунок ${game.index} из ${game.total}`}</span>
-          {timed ? <span className="seconds">{Math.ceil(ms / 1000)}</span> : null}
+          {timed ? (
+            <span key={urgent ? secs : 'calm'} className={`seconds${urgent ? ' urgent' : ''}`}>
+              {secs}
+            </span>
+          ) : null}
         </header>
       ) : null}
-      {timed ? <TimerBar fraction={fraction} /> : null}
+      {timed ? <TimerBar fraction={fraction} urgent={urgent} /> : null}
 
       {game.phase === 'draw' ? (
         <>
@@ -58,7 +65,7 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
               <span className="label">Рисует</span>
               {artist ? <Chip player={artist} /> : null}
             </div>
-            <div className="d-pattern" aria-label="Слово">
+            <div key={game.index} className="d-pattern" aria-label="Слово">
               {game.pattern}
             </div>
             <span className="label">Букв: {letterCount(game.pattern)}</span>
@@ -95,7 +102,9 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
           <DrawingBoard strokes={game.strokes} />
           <div className="d-side">
             <span className="label">Это было</span>
-            <div className="d-word">{game.reveal.word}</div>
+            <div key={game.index} className="d-word">
+              {game.reveal.word}
+            </div>
             {artist ? (
               <div className="d-artist">
                 <span className="label">Художник</span>
@@ -106,10 +115,10 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
               <p className="f-lead f-nobody">Никто не угадал</p>
             ) : (
               <ul className="d-feed d-gains">
-                {game.reveal.guessers.map((g) => {
+                {game.reveal.guessers.map((g, i) => {
                   const p = byId.get(g.id);
                   return (
-                    <li key={g.id}>
+                    <li key={g.id} className="stagger" style={{ '--i': i } as React.CSSProperties}>
                       <i className="dot" style={{ background: p?.color }} />
                       <b>{p?.name}</b>
                       <span className="d-feed-text">+{g.points}</span>
@@ -124,10 +133,11 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
 
       {game.phase === 'final' ? (
         <>
+          {game.noDrawings ? null : <Confetti colors={state.players.map((p) => p.color)} />}
           {game.noDrawings ? (
             <h1 className="q-text">Никто ничего не нарисовал — в другой раз!</h1>
           ) : (
-            <h1 className="q-text">
+            <h1 className="q-text bounce-in">
               {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
             </h1>
           )}

@@ -4,6 +4,7 @@ import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
 import { request } from '../socket';
 import { Chip, OPTION_STYLES, TimerBar } from '../ui';
+import { Confetti } from './Confetti';
 import { Standings } from './Standings';
 
 export function QuizHost({ state, game }: { state: HostState; game: QuizHostView }) {
@@ -13,6 +14,8 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
   const byId = new Map(state.players.map((p) => [p.id, p]));
   const winners = game.standings.filter((s) => s.place === 1);
   const answeredCount = game.answered.length;
+  const urgent = game.phase === 'question' && ms > 0 && ms <= 5000;
+  const secs = Math.ceil(ms / 1000);
 
   const toLobby = async () => {
     const r = await request('game:toLobby');
@@ -26,13 +29,19 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
           Вопрос {game.index} из {game.total}
         </span>
         {q ? <span className="pill pill-alt">{q.category}</span> : null}
-        {game.phase === 'question' ? <span className="seconds">{Math.ceil(ms / 1000)}</span> : null}
+        {game.phase === 'question' ? (
+          <span key={urgent ? secs : 'calm'} className={`seconds${urgent ? ' urgent' : ''}`}>
+            {secs}
+          </span>
+        ) : null}
       </header> : null}
-      {game.phase === 'question' || game.phase === 'reveal' ? <TimerBar fraction={game.phase === 'question' ? fraction : 0} /> : null}
+      {game.phase === 'question' || game.phase === 'reveal' ? <TimerBar fraction={game.phase === 'question' ? fraction : 0} urgent={urgent} /> : null}
 
       {q && (game.phase === 'question' || game.phase === 'reveal') ? (
         <>
-          <h1 className="q-text">{q.text}</h1>
+          <h1 key={game.index} className="q-text">
+            {q.text}
+          </h1>
           <div className="q-options">
             {q.options.map((text, i) => {
               const st = OPTION_STYLES[i]!;
@@ -84,7 +93,8 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
 
       {game.phase === 'final' ? (
         <>
-          <h1 className="q-text">
+          <Confetti colors={state.players.map((p) => p.color)} />
+          <h1 className="q-text bounce-in">
             {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
           </h1>
           <Standings rows={game.standings} />

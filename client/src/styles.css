@@ -200,10 +200,48 @@ button:disabled { cursor: not-allowed; }
   .q-options { grid-template-columns: 1fr; }
 }
 
+/* ---------- Host sounds and animations (transform/opacity only) ---------- */
+@keyframes pop-in { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes rise-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pulse-twice { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes row-in { from { transform: translateX(-36px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bar-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg) scale(1.15); } 75% { transform: rotate(14deg) scale(1.15); } }
+@keyframes sec-pulse { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes bounce-in { 0% { transform: scale(0.5); opacity: 0; } 55% { transform: scale(1.12); opacity: 1; } 75% { transform: scale(0.96); } 100% { transform: scale(1); } }
+@keyframes confetti-fall {
+  from { transform: translate3d(0, -8vh, 0) rotate(0); opacity: 1; }
+  to { transform: translate3d(var(--drift, 0), 108vh, 0) rotate(var(--spin, 540deg)); opacity: 1; }
+}
+@keyframes sound-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+.host .chip { animation: pop-in 0.3s ease-out; }
+.q-text, .f-prompt, .d-pattern, .d-word { animation: rise-in 0.4s ease-out; }
+.q-option { transition: background-color 0.25s, color 0.25s, box-shadow 0.25s; }
+.q-option .o-text { transition: color 0.25s; }
+.q-option.correct { animation: pulse-twice 0.5s ease-in-out 2; }
+.f-row, .stagger { animation: row-in 0.4s ease-out backwards; animation-delay: calc(var(--i, 0) * 90ms); }
+.crown { display: inline-block; animation: wiggle 0.7s ease-in-out 0.5s 2; }
+.standings li { animation: row-in 0.4s ease-out backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+.standings .bar-fill { transform-origin: left; animation: bar-grow 0.7s ease-out backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+.timer-fill { transition: background-color 0.3s; }
+.timer-fill.urgent { background: var(--coral); }
+.seconds.urgent { display: inline-block; animation: sec-pulse 0.6s ease-out; }
+.bounce-in { animation: bounce-in 0.7s ease-out; }
+.confetti { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: 0; display: block; border-radius: 2px; will-change: transform; animation: confetti-fall 3s linear both; }
+
+.sound-fx { position: fixed; right: 16px; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; }
+.sound-btn { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; font-size: 22px; line-height: 1; background: var(--paper); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 3px 0 var(--ink); }
+.sound-btn:active { transform: translateY(3px); box-shadow: none; }
+.sound-btn.sound-wait { animation: sound-pulse 1.6s ease-in-out infinite; }
+.sound-pill { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 800; background: var(--mustard); border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 3px 0 var(--ink); animation: sound-pulse 1.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .spinner { animation: none; }
   .logo { transform: none; }
+  .confetti { display: none; }
 }
 
 /* ---------- Drawing game ---------- */

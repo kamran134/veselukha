@@ -4,6 +4,7 @@ import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
 import { request } from '../socket';
 import { Chip, TimerBar } from '../ui';
+import { Confetti } from './Confetti';
 import { Standings } from './Standings';
 
 export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostView }) {
@@ -13,6 +14,8 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
   const connected = state.players.filter((p) => p.connected);
   const winners = game.standings.filter((s) => s.place === 1);
   const timed = game.phase === 'write' || game.phase === 'vote';
+  const urgent = timed && ms > 0 && ms <= 5000;
+  const secs = Math.ceil(ms / 1000);
   const dense = game.phase === 'vote' || game.phase === 'reveal';
 
   const toLobby = async () => {
@@ -28,12 +31,16 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
             Раунд {game.index} из {game.total}
           </span>
           {game.doubled ? <span className="pill pill-alt">Последний раунд: очки ×2</span> : null}
-          {timed ? <span className="seconds">{Math.ceil(ms / 1000)}</span> : null}
+          {timed ? (
+            <span key={urgent ? secs : 'calm'} className={`seconds${urgent ? ' urgent' : ''}`}>
+              {secs}
+            </span>
+          ) : null}
         </header>
       ) : null}
-      {timed ? <TimerBar fraction={fraction} /> : null}
+      {timed ? <TimerBar fraction={fraction} urgent={urgent} /> : null}
 
-      {game.prompt ? <h1 className={game.phase === 'write' ? 'f-prompt f-prompt-big' : 'f-prompt'}>{game.prompt}</h1> : null}
+      {game.prompt ? <h1 key={game.index} className={game.phase === 'write' ? 'f-prompt f-prompt-big' : 'f-prompt'}>{game.prompt}</h1> : null}
 
       {game.phase === 'write' ? (
         <>
@@ -85,13 +92,14 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
           <p className="f-lead f-nobody">Никто ничего не придумал</p>
         ) : (
           <div className="f-rows">
-            {game.reveal.answers.map((a) => {
+            {game.reveal.answers.map((a, i) => {
               const author = byId.get(a.authorId);
               return (
-                <div key={a.id} className={`f-row${a.top ? ' f-top' : ''}`}>
+                <div key={a.id} className={`f-row${a.top ? ' f-top' : ''}`} style={{ '--i': i } as React.CSSProperties}>
                   <span className="f-points">+{a.points}</span>
                   <span className="f-text">
-                    {a.top ? '👑 ' : ''}
+                    {a.top ? <span className="crown">👑</span> : null}
+                    {a.top ? ' ' : ''}
                     {a.text}
                   </span>
                   <span className="f-who">
@@ -117,7 +125,8 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
 
       {game.phase === 'final' ? (
         <>
-          <h1 className="q-text">
+          <Confetti colors={state.players.map((p) => p.color)} />
+          <h1 className="q-text bounce-in">
             {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
           </h1>
           <Standings rows={game.standings} />

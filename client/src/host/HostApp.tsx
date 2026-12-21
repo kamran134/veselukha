@@ -5,6 +5,8 @@ import { useRoomConnection } from '../hooks';
 import { request } from '../socket';
 import { Reconnecting } from '../ui';
 import { DrawHost } from './DrawHost';
+import { useHostFx } from './fx';
+import { SoundButton } from './SoundButton';
 import { Lobby } from './Lobby';
 import { FunnyHost } from './FunnyHost';
 import { QuizHost } from './QuizHost';
@@ -52,6 +54,7 @@ export function HostApp() {
   }, []);
 
   const { connected, closedByServer, state } = useRoomConnection<HostState>(() => void connect());
+  useHostFx(state);
 
   return (
     <main className="host">
@@ -74,6 +77,7 @@ export function HostApp() {
           ) : null}
         </div>
       )}
+      <SoundButton />
       {!connected || closedByServer ? <Reconnecting closedByServer={closedByServer} /> : null}
     </main>
   );
