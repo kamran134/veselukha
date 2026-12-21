@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import type { HostState, QuizHostView } from '../../../shared/protocol';
+import { errorText } from '../errors';
+import { useRemaining } from '../hooks';
+import { request } from '../socket';
+import { Chip, OPTION_STYLES, TimerBar } from '../ui';
+import { Standings } from './Standings';
+
+export function QuizHost({ state, game }: { state: HostState; game: QuizHostView }) {
+  const [error, setError] = useState<string | null>(null);
+  const { fraction, ms } = useRemaining(game, false);
+  const q = game.question;
+  const byId = new Map(state.players.map((p) => [p.id, p]));
+  const winners = game.standings.filter((s) => s.place === 1);
+  const answeredCount = game.answered.length;
+
+  const toLobby = async () => {
+    const r = await request('game:toLobby');
+    setError(r.ok ? null : errorText(r.error));
+  };
+
+  return (
+    <div className={`quiz-host${q ? ' quiz-round' : ''}`}>
+      {game.phase !== 'final' ? <header className="q-head">
+        <span className="pill">
+          Вопрос {game.index} из {game.total}
+        </span>
+        {q ? <span className="pill pill-alt">{q.category}</span> : null}
+        {game.phase === 'question' ? <span className="seconds">{Math.ceil(ms / 1000)}</span> : null}
+      </header> : null}
+      {game.phase === 'question' || game.phase === 'reveal' ? <TimerBar fraction={game.phase === 'question' ? fraction : 0} /> : null}
+
+      {q && (game.phase === 'question' || game.phase === 'reveal') ? (
+        <>
+          <h1 className="q-text">{q.text}</h1>
+          <div className="q-options">
+            {q.options.map((text, i) => {
+              const st = OPTION_STYLES[i]!;
+              const rev = game.reveal;
+              const cls = rev ? (i === rev.correctIndex ? ' correct' : ' wrong') : '';
+              return (
+                <div key={i} className={`q-option ${st.cls}${cls}`}>
+                  <span className="shape">
+                    {st.shape} {st.letter}
+                  </span>
+                  <span className="o-text">{text}</span>
+                  {rev ? (
+                    <span className="picks">
+                      {(rev.picks[i] ?? []).map((id) => {
+                        const p = byId.get(id);
+                        return p ? <Chip key={id} player={{ name: p.name, color: p.color }} extra={rev.gains[id] ? `+${rev.gains[id]}` : undefined} /> : null;
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          {game.phase === 'question' ? (
+            <div className="answered">
+              <span className="label">
+                Ответили: {answeredCount} из {state.players.filter((p) => p.connected).length}
+              </span>
+              <span className="chips">
+                {state.players
+                  .filter((p) => game.answered.includes(p.id))
+                  .map((p) => (
+                    <Chip key={p.id} player={p} />
+                  ))}
+              </span>
+            </div>
+          ) : game.reveal?.fact ? (
+            <p className="fact">💡 {game.reveal.fact}</p>
+          ) : null}
+        </>
+      ) : null}
+
+      {game.phase === 'scoreboard' ? (
+        <>
+          <h1 className="q-text">Таблица очков</h1>
+          <Standings rows={game.standings} />
+        </>
+      ) : null}
+
+      {game.phase === 'final' ? (
+        <>
+          <h1 className="q-text">
+            {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
+          </h1>
+          <Standings rows={game.standings} />
+          <div className="final-actions">
+            <button className="btn btn-big" onClick={() => void toLobby()}>
+              Вернуться в лобби
+            </button>
+            {error ? <p className="hint">{error}</p> : null}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

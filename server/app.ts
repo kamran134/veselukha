@@ -1,0 +1,300 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import type { AddressInfo } from 'node:net';
+import express from 'express';
+import { Server, type Socket } from 'socket.io';
+import { z } from 'zod';
+import {
+  gameInputSchema,
+  gameStartSchema,
+  hostResumeSchema,
+  playerJoinSchema,
+  playerResumeSchema,
+  type Ack,
+} from '../shared/protocol';
+import { DEFAULT_DRAW_TIMING, loadDrawWords, type DrawOptions, type DrawWord } from './games/draw';
+import { DEFAULT_FUNNY_TIMING, loadPrompts, type FunnyOptions, type Prompt } from './games/funny';
+import { DEFAULT_QUIZ_TIMING, loadQuestions, type Question, type QuizOptions } from './games/quiz';
+import type { Requester } from './room';
+import { DEFAULT_ROOM_TIMING, type Room, type RoomTiming } from './room';
+import { RoomManager } from './roomManager';
+import { pickLanAddress } from './lan';
+import { RateLimiter, clientIp, isOriginAllowed } from './security';
+import type { Schedule } from './games/types';
+
+export interface AppOptions {
+  /** Overrides the address shown on the host screen (env PUBLIC_URL). */
+  publicUrl?: string;
+  /** Directory with the built client. Defaults to dist/client. */
+  staticDir?: string;
+  questions?: Question[];
+  quiz?: Partial<Omit<QuizOptions, 'questions'>>;
+  prompts?: Prompt[];
+  funny?: Partial<Omit<FunnyOptions, 'prompts'>>;
+  words?: DrawWord[];
+  draw?: Partial<Omit<DrawOptions, 'words'>>;
+  timing?: Partial<RoomTiming>;
+  now?: () => number;
+  random?: () => number;
+  schedule?: Schedule;
+  /** NODE_ENV=production: requires publicUrl and restricts socket origins to it. */
+  production?: boolean;
+  /** Number of trusted reverse-proxy hops (X-Forwarded-For); 0 = ignore the header. */
+  trustProxy?: number;
+  limits?: Partial<Limits>;
+}
+
+export interface Limits {
+  failedAuthPerMin: number;
+  createPerMin: number;
+  maxRooms: number;
+  maxPayloadBytes: number;
+}
+
+export const DEFAULT_LIMITS: Limits = {
+  failedAuthPerMin: 20,
+  createPerMin: 10,
+  maxRooms: 200,
+  maxPayloadBytes: 16 * 1024,
+};
+
+export interface RunningApp {
+  server: http.Server;
+  io: Server;
+  manager: RoomManager;
+  close(): Promise<void>;
+}
+
+interface Binding {
+  code: string;
+  role: 'host' | 'player';
+  playerId?: string;
+}
+
+const realSchedule: Schedule = (fn, ms) => {
+  const t = setTimeout(fn, ms);
+  return () => clearTimeout(t);
+};
+
+export function createApp(options: AppOptions = {}): RunningApp {
+  if (options.production && !options.publicUrl) {
+    throw new Error('PUBLIC_URL is required in production');
+  }
+  const limits: Limits = { ...DEFAULT_LIMITS, ...options.limits };
+  const trustProxy = options.trustProxy ?? 0;
+  const nowFn = options.now ?? Date.now;
+  const failedAuth = new RateLimiter(limits.failedAuthPerMin, 60_000, nowFn);
+  const createLimit = new RateLimiter(limits.createPerMin, 60_000, nowFn);
+  const pruneTimer = setInterval(() => {
+    failedAuth.prune();
+    createLimit.prune();
+  }, 60_000);
+  pruneTimer.unref();
+  const questions = options.questions ?? loadQuestions();
+  const quiz: QuizOptions = { ...DEFAULT_QUIZ_TIMING, ...options.quiz, questions };
+  const prompts = options.prompts ?? loadPrompts();
+  const funny: FunnyOptions = { ...DEFAULT_FUNNY_TIMING, ...options.funny, prompts };
+  const words = options.words ?? loadDrawWords();
+  const draw: DrawOptions = { ...DEFAULT_DRAW_TIMING, ...options.draw, words };
+  const timing: RoomTiming = { ...DEFAULT_ROOM_TIMING, ...options.timing };
+  const staticDir = options.staticDir ?? path.resolve(import.meta.dirname, '../dist/client');
+  const indexHtml = path.join(staticDir, 'index.html');
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    );
+    if (options.production) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+    next();
+  });
+  app.get('/healthz', (_req, res) => {
+    res.type('text/plain').send('ok');
+  });
+  if (fs.existsSync(indexHtml)) {
+    app.use(
+      express.static(staticDir, {
+        setHeaders: (res, file) => {
+          const hashed = file.split(path.sep).includes('assets');
+          res.setHeader('Cache-Control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache');
+        },
+      }),
+    );
+    app.use((req, res, next) => {
+      if (req.method !== 'GET') return next();
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(indexHtml);
+    });
+  } else {
+    app.get('/', (_req, res) => {
+      res.status(404).type('text/plain; charset=utf-8').send('Клиент не собран. Выполните: npm run build');
+    });
+  }
+
+  const server = http.createServer(app);
+  const io = new Server(server, {
+    maxHttpBufferSize: limits.maxPayloadBytes,
+    serveClient: false,
+    allowRequest: (req, cb) => {
+      const restricted = options.production && options.publicUrl;
+      cb(null, !restricted || isOriginAllowed(req.headers.origin, options.publicUrl!));
+    },
+  });
+
+  const baseUrl = (): string => {
+    if (options.publicUrl) return options.publicUrl.replace(/\/+$/, '');
+    const port = (server.address() as AddressInfo | null)?.port ?? 3000;
+    return `http://${pickLanAddress() ?? 'localhost'}:${port}`;
+  };
+
+  const manager = new RoomManager((onExpire) => ({
+    emit: (socketId, state) => {
+      io.to(socketId).emit('state', state);
+    },
+    disconnectSocket: (socketId) => {
+      io.sockets.sockets.get(socketId)?.disconnect(true);
+    },
+    now: nowFn,
+    random: options.random ?? Math.random,
+    schedule: options.schedule ?? realSchedule,
+    timing,
+    gameOptions: { quiz, funny, draw },
+    baseUrl,
+    onExpire,
+  }));
+
+  io.on('connection', (socket) => {
+    const ip = clientIp(socket.handshake.headers, socket.handshake.address, trustProxy);
+    /** Wraps join/resume handlers: blocks an IP with too many failures and counts new failures. */
+    const guardAuth =
+      <D, T extends object>(fn: (data: D) => Ack<T>) =>
+      (data: D): Ack<T> => {
+        if (failedAuth.isBlocked(ip)) return { ok: false, error: 'rate_limited' };
+        const result = fn(data);
+        if (!result.ok) failedAuth.record(ip);
+        return result;
+      };
+    const binding = (): Binding | undefined => (socket.data as { binding?: Binding }).binding;
+    const roomOf = (): Room | undefined => {
+      const b = binding();
+      return b ? manager.get(b.code) : undefined;
+    };
+    const leave = () => {
+      roomOf()?.detachSocket(socket.id);
+      delete (socket.data as { binding?: Binding }).binding;
+    };
+    const bind = (b: Binding) => {
+      leave();
+      (socket.data as { binding?: Binding }).binding = b;
+    };
+    const requester = (): Requester | null => {
+      const b = binding();
+      if (!b) return null;
+      return b.role === 'host' ? { role: 'host' } : { role: 'player', playerId: b.playerId! };
+    };
+
+    on(socket, 'host:create', z.unknown(), (): Ack<{ code: string; hostToken: string }> => {
+      if (createLimit.isBlocked(ip)) return { ok: false, error: 'rate_limited' };
+      if (manager.size() >= limits.maxRooms) return { ok: false, error: 'server_busy' };
+      createLimit.record(ip);
+      const room = manager.create();
+      bind({ code: room.code, role: 'host' });
+      room.attachHost(socket.id);
+      return { ok: true, code: room.code, hostToken: room.hostToken };
+    });
+
+    on(socket, 'host:resume', hostResumeSchema, guardAuth((data: { code: string; hostToken: string }): Ack<{ code: string }> => {
+      const room = manager.get(data.code);
+      if (!room) return { ok: false, error: 'room_not_found' };
+      if (room.hostToken !== data.hostToken) return { ok: false, error: 'bad_token' };
+      bind({ code: room.code, role: 'host' });
+      room.attachHost(socket.id);
+      return { ok: true, code: room.code };
+    }));
+
+    on(socket, 'player:join', playerJoinSchema, guardAuth((data: { code: string; name: string }): Ack<{ code: string; playerId: string; playerToken: string }> => {
+      const room = manager.get(data.code);
+      if (!room) return { ok: false, error: 'room_not_found' };
+      const joined = room.join(data.name);
+      if (!joined.ok) return joined;
+      bind({ code: room.code, role: 'player', playerId: joined.player.id });
+      room.attachPlayer(joined.player, socket.id);
+      return { ok: true, code: room.code, playerId: joined.player.id, playerToken: joined.player.token };
+    }));
+
+    on(socket, 'player:resume', playerResumeSchema, guardAuth((data: { code: string; playerToken: string }): Ack<{ code: string; playerId: string }> => {
+      const room = manager.get(data.code);
+      if (!room) return { ok: false, error: 'room_not_found' };
+      const player = room.findByToken(data.playerToken);
+      if (!player) return { ok: false, error: 'bad_token' };
+      bind({ code: room.code, role: 'player', playerId: player.id });
+      room.attachPlayer(player, socket.id);
+      return { ok: true, code: room.code, playerId: player.id };
+    }));
+
+    on(socket, 'game:start', gameStartSchema, (data): Ack => {
+      const room = roomOf();
+      const by = requester();
+      if (!room || !by) return { ok: false, error: 'not_in_room' };
+      return room.startGame(by, data.gameId);
+    });
+
+    on(socket, 'game:toLobby', z.unknown(), (): Ack => {
+      const room = roomOf();
+      const by = requester();
+      if (!room || !by) return { ok: false, error: 'not_in_room' };
+      return room.toLobby(by);
+    });
+
+    on(socket, 'game:input', gameInputSchema, (data): Ack => {
+      const room = roomOf();
+      const b = binding();
+      if (!room || !b) return { ok: false, error: 'not_in_room' };
+      if (b.role !== 'player' || !b.playerId) return { ok: false, error: 'not_allowed' };
+      return room.input(b.playerId, data.payload);
+    });
+
+    socket.on('disconnect', leave);
+  });
+
+  return {
+    server,
+    io,
+    manager,
+    close: async () => {
+      clearInterval(pruneTimer);
+      manager.dispose();
+      await new Promise<void>((resolve) => {
+        io.close(() => resolve());
+        server.closeAllConnections();
+      });
+    },
+  };
+}
+
+/** Registers an event handler that validates input, always acks and never throws. */
+function on<S extends z.ZodType>(socket: Socket, event: string, schema: S, handler: (data: z.output<S>) => Ack<object>): void {
+  socket.on(event, (...args: unknown[]) => {
+    const last = args[args.length - 1];
+    const ack = typeof last === 'function' ? (last as (r: unknown) => void) : () => {};
+    try {
+      const raw = typeof args[0] === 'function' ? undefined : args[0];
+      const parsed = schema.safeParse(raw ?? {});
+      if (!parsed.success) return ack({ ok: false, error: 'bad_request' });
+      ack(handler(parsed.data));
+    } catch (err) {
+      console.error(`handler ${event} failed:`, err);
+      try {
+        ack({ ok: false, error: 'server_error' });
+      } catch {
+        /* ack itself failed; nothing more to do */
+      }
+    }
+  });
+}

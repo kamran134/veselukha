@@ -1,0 +1,381 @@
+import { z } from 'zod';
+
+export const MAX_PLAYERS = 10;
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPRSTUVWXYZ';
+export const CODE_LENGTH = 4;
+export const NAME_MAX = 16;
+
+export const ERROR_CODES = [
+  'bad_request',
+  'server_error',
+  'room_not_found',
+  'bad_token',
+  'bad_name',
+  'name_taken',
+  'room_full',
+  'game_started',
+  'not_allowed',
+  'not_in_room',
+  'not_enough_players',
+  'unknown_game',
+  'game_unavailable',
+  'not_finished',
+  'no_game',
+  'paused',
+  'wrong_phase',
+  'already_answered',
+  'time_up',
+  'bad_input',
+  'own_answer',
+  'too_many_votes',
+  'drawing_too_big',
+  'too_fast',
+  'rate_limited',
+  'server_busy',
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export type Ack<T extends object = object> = ({ ok: true } & T) | { ok: false; error: ErrorCode };
+
+// ---- Client -> server payloads ----
+
+const codeSchema = z
+  .string()
+  .max(16)
+  .transform((s) => s.trim().toUpperCase());
+const tokenSchema = z.string().min(1).max(128);
+const nameSchema = z
+  .string()
+  .max(64)
+  .transform((s) => s.trim())
+  .pipe(
+    z
+      .string()
+      .min(1)
+      .max(NAME_MAX)
+      // eslint-disable-next-line no-control-regex
+      .refine((s) => !/[\u0000-\u001f\u007f]/.test(s)),
+  );
+
+export const hostResumeSchema = z.object({ code: codeSchema, hostToken: tokenSchema });
+export const playerJoinSchema = z.object({ code: codeSchema, name: nameSchema });
+export const playerResumeSchema = z.object({ code: codeSchema, playerToken: tokenSchema });
+export const gameStartSchema = z.object({ gameId: z.string().max(32) });
+export const gameInputSchema = z.object({ payload: z.unknown() });
+
+export const quizAnswerSchema = z.object({ answer: z.number().int().min(0).max(3) });
+
+export const FUNNY_ANSWER_MAX = 80;
+
+/** Trims and collapses whitespace, so the same rule applies on the phone and on the server. */
+export function normalizeAnswerText(s: string): string {
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/** Length in code points, so one emoji counts as one character. */
+export function answerLength(s: string): number {
+  return Array.from(s).length;
+}
+
+export const funnyInputSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('answer'),
+    text: z
+      .string()
+      .max(2000)
+      .transform(normalizeAnswerText)
+      .pipe(
+        z
+          .string()
+          .refine((s) => answerLength(s) >= 1 && answerLength(s) <= FUNNY_ANSWER_MAX)
+          // eslint-disable-next-line no-control-regex
+          .refine((s) => !/[\u0000-\u001f\u007f-\u009f]/.test(s)),
+      ),
+  }),
+  z.object({ type: z.literal('vote'), ids: z.array(z.number().int().min(0).max(1000)).min(1).max(20) }),
+]);
+
+// ---- Drawing game input ----
+
+/** Colour index 6 is white and works as the eraser. */
+export const DRAW_COLORS = ['#231f2b', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#ffffff'] as const;
+/** Stroke widths in canvas units (the canvas is 1000 x 1000). */
+export const DRAW_WIDTHS = [8, 18, 36] as const;
+export const DRAW_COORD_MAX = 1000;
+export const DRAW_MAX_STROKE_POINTS = 200;
+export const DRAW_MAX_STROKES = 200;
+export const DRAW_MAX_POINTS = 6000;
+export const DRAW_GUESS_MAX = 40;
+
+export interface DrawStroke {
+  /** Colour index 0-6. */
+  c: number;
+  /** Width index 0-2. */
+  w: number;
+  /** Flat list x0,y0,x1,y1,... in canvas units. */
+  p: number[];
+}
+
+export const drawStrokeSchema = z.object({
+  c: z.number().int().min(0).max(DRAW_COLORS.length - 1),
+  w: z.number().int().min(0).max(DRAW_WIDTHS.length - 1),
+  p: z
+    .array(z.number().int().min(0).max(DRAW_COORD_MAX))
+    .min(2)
+    .max(DRAW_MAX_STROKE_POINTS * 2)
+    .refine((p) => p.length % 2 === 0),
+});
+
+export const drawInputSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('op'),
+    seq: z.number().int().min(1).max(1_000_000),
+    op: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('stroke'), stroke: drawStrokeSchema }),
+      z.object({ kind: z.literal('undo') }),
+      z.object({ kind: z.literal('clear') }),
+    ]),
+  }),
+  z.object({ type: z.literal('done'), done: z.boolean() }),
+  z.object({ type: z.literal('swap') }),
+  z.object({ type: z.literal('guess'), text: z.string().max(DRAW_GUESS_MAX) }),
+]);
+
+export type DrawInput = z.infer<typeof drawInputSchema>;
+
+// ---- Server -> client views (event `state`) ----
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  color: string;
+  connected: boolean;
+  vip: boolean;
+}
+
+export interface GameInfo {
+  id: string;
+  title: string;
+  /** One short Russian line shown in the game picker. */
+  description: string;
+  enabled: boolean;
+  minPlayers: number;
+}
+
+/** A game as listed to one recipient: `canStart` is true only if that recipient may start it right now. */
+export interface GameListing extends GameInfo {
+  canStart: boolean;
+}
+
+export type QuizPhase = 'question' | 'reveal' | 'scoreboard' | 'final';
+
+export interface Standing {
+  id: string;
+  name: string;
+  color: string;
+  connected: boolean;
+  score: number;
+  place: number;
+}
+
+export interface QuizQuestionView {
+  category: string;
+  text: string;
+  options: string[];
+}
+
+export interface QuizHostView {
+  game: 'quiz';
+  phase: QuizPhase;
+  index: number; // 1-based
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  question: QuizQuestionView | null;
+  /** Ids of players who have answered (no content of the answers). */
+  answered: string[];
+  /** Only present in the `reveal` phase. */
+  reveal: {
+    correctIndex: number;
+    /** For each option, ids of the players who picked it. */
+    picks: string[][];
+    gains: Record<string, number>;
+    fact?: string;
+  } | null;
+  standings: Standing[];
+}
+
+export interface QuizPlayerView {
+  game: 'quiz';
+  phase: QuizPhase;
+  index: number;
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  question: QuizQuestionView | null;
+  answered: boolean;
+  /** The recipient's own pick only. */
+  myPick: number | null;
+  reveal: { correctIndex: number; gained: number; fact?: string } | null;
+  me: { score: number; place: number };
+  /** Only filled in the `scoreboard` and `final` phases. */
+  standings: Standing[];
+}
+
+// ---- Funny answers ----
+
+export type FunnyPhase = 'write' | 'vote' | 'reveal' | 'scoreboard' | 'final';
+
+interface FunnyBase {
+  game: 'funny';
+  phase: FunnyPhase;
+  index: number; // 1-based
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  /** Present in the write, vote and reveal phases. */
+  prompt: string | null;
+  /** The last round is worth double. */
+  doubled: boolean;
+  /** Votes each player may cast; 0 outside the vote phase. */
+  votesAllowed: number;
+  standings: Standing[];
+}
+
+export interface FunnyHostAnswer {
+  /** Per-round index after the shuffle; carries no information about the author. */
+  id: number;
+  text: string;
+}
+
+export interface FunnyRevealAnswer extends FunnyHostAnswer {
+  authorId: string;
+  voterIds: string[];
+  points: number;
+  /** One of the answers with the most votes (or the only answer). */
+  top: boolean;
+}
+
+export interface FunnyHostView extends FunnyBase {
+  /** Ids of players who have submitted (write phase only; no content). */
+  submitted: string[];
+  /** Ids of players who have voted (vote phase only; no content). */
+  voted: string[];
+  /** Anonymous answers in shuffled order (vote phase only). */
+  answers: FunnyHostAnswer[];
+  /** Reveal phase only; sorted by votes, highest first. `nobody` means no answers were written. */
+  reveal: { nobody: boolean; answers: FunnyRevealAnswer[] } | null;
+}
+
+export interface FunnyPlayerAnswer extends FunnyHostAnswer {
+  mine: boolean;
+}
+
+export interface FunnyPlayerView extends FunnyBase {
+  /** The recipient's own submitted text only. */
+  myAnswer: string | null;
+  /** Vote phase only. */
+  answers: FunnyPlayerAnswer[];
+  /** The recipient's own votes; null until they have voted. */
+  myVotes: number[] | null;
+  reveal: {
+    nobody: boolean;
+    gained: number;
+    mine: { text: string; votes: number; points: number; top: boolean } | null;
+  } | null;
+  me: { score: number; place: number };
+}
+
+// ---- Drawing game ----
+
+export type DrawPhase = 'draw' | 'guess' | 'reveal' | 'final';
+
+interface DrawBase {
+  game: 'draw';
+  phase: DrawPhase;
+  /** 1-based number of the drawing being guessed; 0 while drawing. */
+  index: number;
+  /** Number of drawings that will be guessed; 0 while drawing. */
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  /** Final phase: nobody drew anything. */
+  noDrawings: boolean;
+  /** Letters as "_", spaces and hyphens kept; guess phase only. */
+  pattern: string | null;
+  /** Artist of the drawing being guessed (guess and reveal phases). */
+  artistId: string | null;
+}
+
+export interface DrawReveal {
+  word: string;
+  /** Players who guessed it, in order, with the points they got. */
+  guessers: { id: string; points: number }[];
+  artistPoints: number;
+}
+
+export interface DrawFeedEntry {
+  playerId: string;
+  /** Null for a close guess: the text is never shown to the room. */
+  text: string | null;
+  close: boolean;
+}
+
+export interface DrawHostView extends DrawBase {
+  /** Draw phase: ids of players who pressed "done". */
+  finished: string[];
+  /** Guess and reveal phases: the drawing on display (the only view that carries it). */
+  strokes: DrawStroke[];
+  /** Guess phase: ids of players who guessed it (no text). */
+  guessed: string[];
+  /** Guess phase: latest wrong and close guesses, oldest first. */
+  feed: DrawFeedEntry[];
+  reveal: DrawReveal | null;
+  standings: Standing[];
+}
+
+export interface DrawPlayerView extends DrawBase {
+  /** Draw phase: own word; guess phase: only for the artist. */
+  myWord: string | null;
+  /** Draw phase: the word may still be swapped. */
+  canSwap: boolean;
+  /** Draw phase: own strokes and the last accepted op number, to resume after a reload. */
+  strokes: DrawStroke[];
+  lastSeq: number;
+  done: boolean;
+  isArtist: boolean;
+  /** Guess phase: this player has guessed it. */
+  solved: boolean;
+  /** Result of the latest guess; `n` grows with each attempt. */
+  lastResult: { kind: 'wrong' | 'close' | 'right'; points: number; n: number } | null;
+  reveal: (DrawReveal & { gained: number }) | null;
+  me: { score: number; place: number };
+  /** Only filled in the final phase. */
+  standings: Standing[];
+}
+
+export type GameHostView = QuizHostView | FunnyHostView | DrawHostView;
+export type GamePlayerView = QuizPlayerView | FunnyPlayerView | DrawPlayerView;
+
+interface BaseState {
+  code: string;
+  /** True while the host screen is disconnected. */
+  paused: boolean;
+  screen: 'lobby' | 'game';
+  players: PublicPlayer[];
+  games: GameListing[];
+}
+
+export interface HostState extends BaseState {
+  role: 'host';
+  joinUrl: string;
+  game: GameHostView | null;
+}
+
+export interface PlayerState extends BaseState {
+  role: 'player';
+  you: { id: string; name: string; color: string; vip: boolean };
+  game: GamePlayerView | null;
+}
+
+export type RoomState = HostState | PlayerState;
