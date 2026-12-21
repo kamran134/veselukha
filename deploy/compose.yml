@@ -4,7 +4,7 @@ name: veselukha
 services:
   web:
     build: ..
-    image: veselukha:latest
+    image: ${IMAGE:-veselukha:latest}
     restart: unless-stopped
     init: true
     environment:

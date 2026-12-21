@@ -9,3 +9,4 @@ docs
 deploy
 Dockerfile
 .dockerignore
+.github
