@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { BACKGROUND_FILE_RE, MAX_BACKGROUND_BYTES, type BackgroundRecord, type BackgroundStore } from './backgrounds';
+import { StorageError } from './contentBackends';
 import { CONTENT_SETS, type ContentSet, type ContentStore } from './contentStore';
+import type { HistoryStore } from './history';
 import { RateLimiter, clientIp, isOriginAllowed } from './security';
 
 export const ADMIN_COOKIE = 'veselukha_admin';
@@ -20,6 +22,10 @@ export interface AdminOptions {
   publicUrl?: string;
   trustProxy: number;
   store: ContentStore;
+  /** Null without a database: the history routes answer `enabled: false`. */
+  history: HistoryStore | null;
+  /** A game was deleted: cached public records are stale. */
+  onHistoryChanged: () => void;
   /** Null when the server has no data directory: uploads are unavailable. */
   backgrounds: BackgroundStore | null;
   now: () => number;
@@ -150,6 +156,11 @@ export function createAdminRouter(opts: AdminOptions): express.Router {
 
   // ---- Content ----
 
+  const storageFailed = (res: Response, err: unknown) => {
+    console.error(`admin: storage failed: ${err instanceof StorageError ? err.message.slice(0, 160) : 'unexpected error'}`);
+    res.status(503).json({ error: 'storage_failed' });
+  };
+
   const setOf = (req: Request, res: Response): ContentSet | null => {
     const set = req.params.set as ContentSet;
     if (CONTENT_SETS.includes(set)) return set;
@@ -163,20 +174,57 @@ export function createAdminRouter(opts: AdminOptions): express.Router {
     res.json({ items: opts.store.get(set), custom: opts.store.isCustom(set) });
   });
 
-  router.put('/content/:set', ...jsonOnly('2mb'), (req, res) => {
+  router.put('/content/:set', ...jsonOnly('2mb'), async (req, res) => {
     const set = setOf(req, res);
     if (!set) return;
-    const result = opts.store.replace(set, (req.body as { items?: unknown } | undefined)?.items);
-    if (!result.ok) return void res.status(400).json({ error: 'invalid', issues: result.issues.slice(0, MAX_ISSUES) });
-    log(`admin: replaced ${set} (${result.count} items)`);
-    res.json({ ok: true, count: result.count });
+    try {
+      const result = await opts.store.replace(set, (req.body as { items?: unknown } | undefined)?.items);
+      if (!result.ok) return void res.status(400).json({ error: 'invalid', issues: result.issues.slice(0, MAX_ISSUES) });
+      log(`admin: replaced ${set} (${result.count} items)`);
+      res.json({ ok: true, count: result.count });
+    } catch (err) {
+      storageFailed(res, err);
+    }
   });
 
-  router.post('/content/:set/reset', (req, res) => {
+  router.post('/content/:set/reset', async (req, res) => {
     const set = setOf(req, res);
     if (!set) return;
-    opts.store.reset(set);
-    log(`admin: reset ${set} to the built-in list`);
+    try {
+      await opts.store.reset(set);
+      log(`admin: reset ${set} to the built-in list`);
+      res.json({ ok: true });
+    } catch (err) {
+      storageFailed(res, err);
+    }
+  });
+
+  // ---- Game history ----
+
+  router.get('/history', async (req, res) => {
+    if (!opts.history) return void res.json({ enabled: false, items: [], hasMore: false });
+    const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? '50'), 10) || 50));
+    const beforeRaw = req.query.before;
+    const before = beforeRaw === undefined ? undefined : Number(beforeRaw);
+    if (before !== undefined && (!Number.isSafeInteger(before) || before < 1)) return void res.status(400).json({ error: 'bad_request' });
+    try {
+      res.json({ enabled: true, ...(await opts.history.list(limit, before)) });
+    } catch {
+      res.status(503).json({ error: 'storage_failed' });
+    }
+  });
+
+  router.delete('/history/:id', async (req, res) => {
+    if (!opts.history) return void res.status(404).json({ error: 'not_found' });
+    const raw = String(req.params.id);
+    if (!/^\d{1,15}$/.test(raw)) return void res.status(404).json({ error: 'not_found' });
+    try {
+      if (!(await opts.history.remove(Number(raw)))) return void res.status(404).json({ error: 'not_found' });
+    } catch {
+      return void res.status(503).json({ error: 'storage_failed' });
+    }
+    opts.onHistoryChanged();
+    log(`admin: deleted game ${raw} from the history`);
     res.json({ ok: true });
   });
 

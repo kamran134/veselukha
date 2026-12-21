@@ -9,6 +9,8 @@ export interface Config {
   dataDir: string;
   /** Unset: the admin page is switched off. */
   adminPassword?: string;
+  /** PostgreSQL connection string; unset: file content store, no game history. */
+  databaseUrl?: string;
 }
 
 export const ADMIN_PASSWORD_MIN = 12;
@@ -46,5 +48,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`ADMIN_PASSWORD must be at least ${ADMIN_PASSWORD_MIN} characters (or unset to switch the admin page off)`);
   }
 
-  return { port, production, publicUrl, trustProxy, dataDir, adminPassword };
+  const databaseUrl = env.DATABASE_URL?.trim() || undefined;
+  if (databaseUrl !== undefined && !/^postgres(ql)?:\/\//.test(databaseUrl)) {
+    throw new Error('DATABASE_URL must start with postgres:// or postgresql:// (or be unset to run without a database)');
+  }
+
+  return { port, production, publicUrl, trustProxy, dataDir, adminPassword, databaseUrl };
 }

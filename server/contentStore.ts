@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { FileContentBackend, PgContentBackend, type ContentBackend } from './contentBackends';
+import type { Db } from './db/db';
 import { drawWordsSchema, normalizeGuess, type DrawWord } from './games/draw';
 import { promptsSchema, type Prompt } from './games/funny';
 import { questionsSchema, type Question } from './games/quiz';
@@ -32,6 +34,8 @@ export interface ContentStoreOptions {
   /** Directory for mutable data. Without it the store lives in memory only and never touches disk. */
   dataDir?: string;
   warn?: (message: string) => void;
+  /** Persist in PostgreSQL instead of files (call `init()` after constructing). `dataDir` is then only read for the one-time import. */
+  db?: Db;
 }
 
 const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema } as const;
@@ -52,31 +56,65 @@ export class ContentStore {
   private readonly builtin: ContentItems;
   private readonly lists: ContentItems;
   private readonly custom: Record<ContentSet, boolean> = { quiz: false, funny: false, draw: false };
-  private readonly dir: string | null;
+  private readonly backend: ContentBackend | null;
+  private readonly warn: (message: string) => void;
+  private readonly fileDir: string | null;
 
-  constructor(options: ContentStoreOptions) {
-    const warn = options.warn ?? ((m: string) => console.warn(m));
+  /** With `db` call `init()` before use: it loads the sets (and imports old files) asynchronously. */
+  constructor(private readonly options: ContentStoreOptions) {
+    this.warn = options.warn ?? ((m: string) => console.warn(m));
     this.builtin = options.builtin;
     this.lists = { ...options.builtin };
-    this.dir = options.dataDir ? path.join(options.dataDir, 'content') : null;
-    if (!this.dir) return;
-    for (const set of CONTENT_SETS) {
-      const file = this.file(set);
-      if (!fs.existsSync(file)) continue;
-      try {
-        const raw: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
-        const parsed = SCHEMAS[set].parse(raw);
-        if (parsed.length < MIN_ITEMS[set] || parsed.length > MAX_ITEMS) throw new Error(`${parsed.length} items`);
-        (this.lists as unknown as Record<ContentSet, unknown>)[set] = parsed;
-        this.custom[set] = true;
-      } catch (err) {
-        warn(`content: ${set}.json is invalid (${(err as Error).message.slice(0, 120)}), using the built-in list`);
-      }
+    this.fileDir = options.dataDir ? path.join(options.dataDir, 'content') : null;
+    if (options.db) {
+      this.backend = new PgContentBackend(options.db);
+    } else if (options.dataDir) {
+      const files = new FileContentBackend(options.dataDir);
+      this.backend = files;
+      const raw = files.loadSync((set, err) => this.warn(`content: ${set}.json is invalid (${err.message.slice(0, 120)}), using the built-in list`));
+      for (const set of CONTENT_SETS) if (raw[set] !== undefined) this.adopt(set, raw[set], `${set}.json`);
+    } else {
+      this.backend = null;
     }
   }
 
-  private file(set: ContentSet, suffix = ''): string {
-    return path.join(this.dir!, `${set}${suffix}.json`);
+  /** Validates a stored list and, when it is fine, makes it the live one. */
+  private adopt(set: ContentSet, raw: unknown, label: string): boolean {
+    try {
+      const parsed = parseStored(set, raw);
+      (this.lists as unknown as Record<ContentSet, unknown>)[set] = parsed;
+      this.custom[set] = true;
+      return true;
+    } catch (err) {
+      this.warn(`content: ${label} is invalid (${(err as Error).message.slice(0, 120)}), using the built-in list`);
+      return false;
+    }
+  }
+
+  /** Database mode: imports old `<set>.json` files once, then loads every edited set into the cache. */
+  async init(log: (line: string) => void = (l) => console.log(l)): Promise<void> {
+    const backend = this.backend;
+    if (!(backend instanceof PgContentBackend)) return;
+    if (this.fileDir) {
+      for (const set of CONTENT_SETS) {
+        const file = path.join(this.fileDir, `${set}.json`);
+        if (!fs.existsSync(file) || (await backend.hasSet(set))) continue;
+        try {
+          const parsed = parseStored(set, JSON.parse(fs.readFileSync(file, 'utf8')));
+          await backend.save(set, parsed);
+          log(`content: imported ${set} (${parsed.length} items)`);
+          try {
+            fs.renameSync(file, path.join(this.fileDir, `${set}.imported.json`));
+          } catch (err) {
+            this.warn(`content: imported ${set}.json but could not rename it: ${(err as Error).message}`);
+          }
+        } catch (err) {
+          this.warn(`content: ${set}.json cannot be imported (${(err as Error).message.slice(0, 120)}), skipped`);
+        }
+      }
+    }
+    const raw = await backend.loadAll();
+    for (const set of CONTENT_SETS) if (raw[set] !== undefined) this.adopt(set, raw[set], `database set ${set}`);
   }
 
   get<S extends ContentSet>(set: S): ContentItems[S] {
@@ -87,33 +125,32 @@ export class ContentStore {
     return this.custom[set];
   }
 
-  /** Validates, writes atomically (temp file + rename, the previous file is kept as `<set>.prev.json`) and swaps the list. */
-  replace(set: ContentSet, input: unknown): ReplaceResult {
+  /**
+   * Validates, persists, then swaps the cached list. A failed write throws `StorageError` and leaves the
+   * cache untouched. (File backend: temp file + rename, the previous file kept as `<set>.prev.json`.)
+   */
+  async replace(set: ContentSet, input: unknown): Promise<ReplaceResult> {
     const checked = validateItems(set, input);
     if (!checked.ok) return checked;
-    if (this.dir) {
-      try {
-        fs.mkdirSync(this.dir, { recursive: true });
-        const target = this.file(set);
-        if (fs.existsSync(target)) fs.copyFileSync(target, this.file(set, '.prev'));
-        const tmp = `${target}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-        fs.writeFileSync(tmp, JSON.stringify(checked.items, null, 1), 'utf8');
-        fs.renameSync(tmp, target);
-      } catch (err) {
-        throw new Error(`content: cannot write ${set}.json: ${(err as Error).message}`);
-      }
-    }
+    await this.backend?.save(set, checked.items);
     (this.lists as unknown as Record<ContentSet, unknown>)[set] = checked.items;
     this.custom[set] = true;
     return { ok: true, count: checked.items.length };
   }
 
   /** Drops the override and goes back to the built-in list. */
-  reset(set: ContentSet): void {
-    if (this.dir) fs.rmSync(this.file(set), { force: true });
+  async reset(set: ContentSet): Promise<void> {
+    await this.backend?.clear(set);
     (this.lists as unknown as Record<ContentSet, unknown>)[set] = this.builtin[set];
     this.custom[set] = false;
   }
+}
+
+/** Throws when a stored list is not valid; the same checks the file store always applied. */
+function parseStored(set: ContentSet, raw: unknown): ContentItems[ContentSet] {
+  const parsed = SCHEMAS[set].parse(raw);
+  if (parsed.length < MIN_ITEMS[set] || parsed.length > MAX_ITEMS) throw new Error(`${parsed.length} items`);
+  return parsed as ContentItems[ContentSet];
 }
 
 // ---- Validation of the lists sent by the admin page ----

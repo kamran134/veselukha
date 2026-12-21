@@ -17,6 +17,8 @@ import {
 } from '../shared/protocol';
 import { CUSTOM_MIN_ONLY, combineContent, parseCustom, tooFewMessage, type CustomItems } from './customContent';
 import { findGame, listGames } from './games/registry';
+import { computeStandings } from './games/shared';
+import type { GameSummary } from './history';
 import type { Cancel, Game, GameOptions, InputResult, Schedule } from './games/types';
 
 export const PLAYER_COLORS = [
@@ -60,6 +62,8 @@ export interface RoomDeps {
   /** Uploaded background images (ids are `img:<id>`); built-in themes are added by the room. */
   backgrounds?(): BackgroundInfo[];
   baseUrl(): string;
+  /** Called once per game when it reaches its final phase (and is worth recording). Must not throw. */
+  onGameFinished?(summary: GameSummary): void;
   onExpire(code: string): void;
 }
 
@@ -96,6 +100,10 @@ export class Room {
   private disposed = false;
   private readonly own: { [G in CustomGame]: OwnContent<G> | null } = { quiz: null, funny: null, draw: null };
   private background: string = DEFAULT_BACKGROUND;
+  private gameId: string | null = null;
+  private gameStartedAt = 0;
+  /** Set once the current game was reported, so a re-broadcast of the final screen cannot report it again. */
+  private gameReported = false;
 
   constructor(
     readonly code: string,
@@ -284,6 +292,9 @@ export class Room {
       },
       this.optionsWithOwnContent(),
     );
+    this.gameId = def.id;
+    this.gameStartedAt = this.deps.now();
+    this.gameReported = false;
     this.game.start();
     this.broadcast();
     return { ok: true };
@@ -344,6 +355,7 @@ export class Room {
     if (!this.mayControl(by)) return { ok: false, error: 'not_allowed' };
     if (!this.game) return { ok: false, error: 'no_game' };
     if (!this.game.isFinished()) return { ok: false, error: 'not_finished' };
+    this.reportFinished();
     this.game.dispose();
     this.game = null;
     for (const p of this.players) {
@@ -418,8 +430,30 @@ export class Room {
     };
   }
 
+  /** Reports a finished game to the history, exactly once per game (guard: `gameReported`). */
+  private reportFinished(): void {
+    const game = this.game;
+    if (!game || this.gameReported || !game.isFinished()) return;
+    this.gameReported = true;
+    if (!this.deps.onGameFinished || !this.gameId) return;
+    try {
+      if ((game.hostView() as { noDrawings?: boolean }).noDrawings) return;
+      const scores = game.scores();
+      const results = computeStandings(
+        this.players.map((p) => ({ id: p.id, name: p.name, color: p.color, connected: p.socketId !== null })),
+        new Map(this.players.map((p) => [p.id, scores[p.id] ?? 0])),
+      );
+      if (results.length === 0 || results.every((x) => x.score === 0)) return;
+      const own = (this.own as Record<string, OwnContent | null | undefined>)[this.gameId] != null;
+      this.deps.onGameFinished({ game: this.gameId, roomCode: this.code, startedAt: this.gameStartedAt, finishedAt: this.deps.now(), own, results });
+    } catch (err) {
+      console.error('history: could not report a finished game:', err);
+    }
+  }
+
   broadcast(): void {
     if (this.disposed) return;
+    this.reportFinished();
     if (this.hostSocket) this.deps.emit(this.hostSocket, this.hostState());
     for (const p of this.players) {
       if (p.socketId) this.deps.emit(p.socketId, this.playerState(p));

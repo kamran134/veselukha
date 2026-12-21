@@ -2,16 +2,18 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, api, errorMessage } from './api';
 import { BackgroundsTab } from './BackgroundsTab';
 import { ContentEditor, type ContentSet } from './ContentEditor';
+import { HistoryTab } from './HistoryTab';
 import './admin.css';
 
 type Phase = 'loading' | 'disabled' | 'login' | 'ready' | 'offline';
-type Tab = ContentSet | 'backgrounds';
+type Tab = ContentSet | 'backgrounds' | 'history';
 
 const TABS: { id: Tab; title: string }[] = [
   { id: 'quiz', title: 'Викторина' },
   { id: 'funny', title: 'Смешные ответы' },
   { id: 'draw', title: 'Рисовалка' },
   { id: 'backgrounds', title: 'Фоны' },
+  { id: 'history', title: 'История' },
 ];
 
 export function AdminApp() {
@@ -97,6 +99,7 @@ export function AdminApp() {
             </div>
           ))}
           {tab === 'backgrounds' ? <BackgroundsTab /> : null}
+          {tab === 'history' ? <HistoryTab /> : null}
         </>
       ) : null}
     </main>

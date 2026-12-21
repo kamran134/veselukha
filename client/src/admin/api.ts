@@ -56,6 +56,8 @@ export function errorMessage(err: unknown): string {
       return 'Нужен файл PNG, JPEG или WebP.';
     case 'bad_origin':
       return 'Запрос отклонён: откройте админку по основному адресу сайта.';
+    case 'storage_failed':
+      return 'Не удалось сохранить: база данных недоступна. Попробуйте ещё раз.';
     case 'no_storage':
       return 'На сервере нет папки для данных.';
     case 'rate_limited':

@@ -5,10 +5,12 @@ import { useRemaining } from '../hooks';
 import { request } from '../socket';
 import { Chip, OPTION_STYLES, TimerBar } from '../ui';
 import { Confetti } from './Confetti';
+import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
 export function QuizHost({ state, game }: { state: HostState; game: QuizHostView }) {
   const [error, setError] = useState<string | null>(null);
+  const recordIds = useRecordBadges('quiz', game.standings, game.phase === 'final');
   const { fraction, ms } = useRemaining(game, false);
   const q = game.question;
   const byId = new Map(state.players.map((p) => [p.id, p]));
@@ -97,7 +99,7 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
           <h1 className="q-text bounce-in">
             {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
           </h1>
-          <Standings rows={game.standings} />
+          <Standings rows={game.standings} records={recordIds} />
           <div className="final-actions">
             <button className="btn btn-big" onClick={() => void toLobby()}>
               Вернуться в лобби

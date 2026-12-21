@@ -19,6 +19,9 @@ import { createAdminRouter, createMediaRouter } from './admin';
 import { BackgroundStore } from './backgrounds';
 import { ADMIN_PASSWORD_MIN } from './config';
 import { ContentStore, ensureDataDir } from './contentStore';
+import type { Db } from './db/db';
+import { migrate } from './db/migrate';
+import { HistoryRecorder, HistoryStore, type RecordsData } from './history';
 import { DEFAULT_DRAW_TIMING, loadDrawWords, type DrawOptions, type DrawWord } from './games/draw';
 import { DEFAULT_FUNNY_TIMING, loadPrompts, type FunnyOptions, type Prompt } from './games/funny';
 import { DEFAULT_QUIZ_TIMING, loadQuestions, type Question, type QuizOptions } from './games/quiz';
@@ -58,13 +61,26 @@ export interface AppOptions {
   adminPassword?: string;
   /** Receives one line per admin change. Defaults to console.log. */
   adminLog?: (line: string) => void;
+  /**
+   * PostgreSQL (or PGlite in tests): content and game history live there. The caller owns the connection and
+   * closes it after `close()`. Wait for `ready` before listening. Unset: file content store, no history.
+   */
+  db?: Db;
+  /** Pauses before the history writer retries a failed write (tests shorten them). */
+  historyBackoffMs?: number[];
+  historyMaxQueue?: number;
+  /** Receives startup and history warnings. Defaults to console.warn. */
+  warn?: (message: string) => void;
 }
+
+const RECORDS_CACHE_MS = 30_000;
 
 export interface Limits {
   failedAuthPerMin: number;
   createPerMin: number;
   maxRooms: number;
   maxPayloadBytes: number;
+  recordsPerMin: number;
 }
 
 export const DEFAULT_LIMITS: Limits = {
@@ -73,12 +89,15 @@ export const DEFAULT_LIMITS: Limits = {
   maxRooms: 200,
   // Room content text may be up to 60 000 characters (about 180 KB in UTF-8).
   maxPayloadBytes: 256 * 1024,
+  recordsPerMin: 60,
 };
 
 export interface RunningApp {
   server: http.Server;
   io: Server;
   manager: RoomManager;
+  /** Resolves when the database is migrated and content is loaded (already resolved without a database). Rejects when that fails. */
+  ready: Promise<void>;
   close(): Promise<void>;
 }
 
@@ -118,7 +137,19 @@ export function createApp(options: AppOptions = {}): RunningApp {
       draw: options.words ?? loadDrawWords(),
     },
     dataDir: options.dataDir,
+    db: options.db,
+    warn: options.warn,
   });
+  const history = options.db ? new HistoryStore(options.db) : null;
+  const recorder = options.db
+    ? new HistoryRecorder(options.db, { backoffMs: options.historyBackoffMs, maxQueue: options.historyMaxQueue, warn: options.warn })
+    : null;
+  const ready: Promise<void> = options.db
+    ? migrate(options.db).then(() => store.init())
+    : Promise.resolve();
+  ready.catch(() => {}); // the caller handles it; this only prevents an unhandled-rejection crash in tests that never await it
+  let recordsCache: { at: number; data: RecordsData } | null = null;
+  const recordsLimit = new RateLimiter(limits.recordsPerMin, 60_000, nowFn);
   const backgrounds = options.dataDir ? new BackgroundStore(options.dataDir) : null;
   // Read at the start of every game, so the admin page's edits apply to the next game without a restart.
   const gameOptions = (): GameOptions => ({
@@ -154,12 +185,35 @@ export function createApp(options: AppOptions = {}): RunningApp {
       publicUrl: options.publicUrl,
       trustProxy,
       store,
+      history,
+      onHistoryChanged: () => {
+        recordsCache = null;
+      },
       backgrounds,
       now: nowFn,
       onBackgroundDeleted: (id) => manager.dropBackground(id),
       log: options.adminLog,
     }),
   );
+  app.get('/api/records', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const ip = clientIp(req.headers, req.socket.remoteAddress, trustProxy);
+    if (recordsLimit.isBlocked(ip)) return void res.status(429).json({ error: 'rate_limited' });
+    recordsLimit.record(ip);
+    if (!history) return void res.json({ enabled: false });
+    if (recordsCache && nowFn() - recordsCache.at < RECORDS_CACHE_MS) return void res.json(recordsCache.data);
+    history.records().then(
+      (data) => {
+        recordsCache = { at: nowFn(), data };
+        res.json(data);
+      },
+      () => {
+        // A sick database must not blank the screen: serve the last answer if there is one.
+        if (recordsCache) res.json(recordsCache.data);
+        else res.status(503).json({ error: 'unavailable' });
+      },
+    );
+  });
   // Unknown API and media paths must never fall through to the single-page app below.
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'not_found' });
@@ -216,6 +270,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
     backgrounds: () =>
       (backgrounds?.all() ?? []).map((b) => ({ id: `img:${b.id}`, name: b.name, url: `/media/backgrounds/${b.file}` })),
     baseUrl,
+    onGameFinished: (summary) => recorder?.record(summary),
     onExpire,
   }));
 
@@ -331,9 +386,12 @@ export function createApp(options: AppOptions = {}): RunningApp {
     server,
     io,
     manager,
+    ready,
     close: async () => {
       clearInterval(pruneTimer);
       manager.dispose();
+      // Games that just finished may still be queued: give the writer a moment (never blocks for long).
+      await recorder?.close(3_000);
       await new Promise<void>((resolve) => {
         io.close(() => resolve());
         server.closeAllConnections();

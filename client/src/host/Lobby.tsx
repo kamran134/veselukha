@@ -4,12 +4,14 @@ import { MAX_PLAYERS, type HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { request } from '../socket';
 import { Chip, playersWord } from '../ui';
+import { RecordsModal } from './RecordsModal';
 import { SettingsModal } from './SettingsModal';
 
 export function Lobby({ state }: { state: HostState }) {
   const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
+  const [records, setRecords] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -42,9 +44,14 @@ export function Lobby({ state }: { state: HostState }) {
       <section className="lobby-main">
         <div className="lobby-head">
           <h1 className="logo">Веселуха</h1>
-          <button type="button" className="btn btn-small" onClick={() => setSettings(true)}>
-            ⚙ Настройки
-          </button>
+          <span className="lobby-buttons">
+            <button type="button" className="btn btn-small" onClick={() => setRecords(true)}>
+              🏆 Рекорды
+            </button>
+            <button type="button" className="btn btn-small" onClick={() => setSettings(true)}>
+              ⚙ Настройки
+            </button>
+          </span>
         </div>
         <div className="card">
           <p className="label">
@@ -92,6 +99,7 @@ export function Lobby({ state }: { state: HostState }) {
               : 'Ждём игроков. Начать может и экран, и первый игрок (VIP).')}
         </p>
       </section>
+      {records ? <RecordsModal onClose={() => setRecords(false)} /> : null}
       {settings ? <SettingsModal state={state} onClose={() => setSettings(false)} /> : null}
     </div>
   );

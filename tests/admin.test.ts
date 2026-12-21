@@ -289,26 +289,26 @@ describe('admin content', () => {
     expect(warnings).toHaveLength(1);
   });
 
-  it('ContentStore loads a valid override, writes atomically and keeps the previous file', () => {
+  it('ContentStore loads a valid override, writes atomically and keeps the previous file', async () => {
     const dir = tmpDir();
     const builtin = { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22) };
     const first = new ContentStore({ builtin, dataDir: dir });
-    expect(first.replace('funny', fakePrompts(5).map((p, i) => ({ ...p, id: `n${i}`, text: `Новое ${i}` })))).toEqual({ ok: true, count: 5 });
-    expect(first.replace('funny', fakePrompts(6).map((p, i) => ({ ...p, id: `m${i}`, text: `Другое ${i}` }))).ok).toBe(true);
+    expect(await first.replace('funny', fakePrompts(5).map((p, i) => ({ ...p, id: `n${i}`, text: `Новое ${i}` })))).toEqual({ ok: true, count: 5 });
+    expect((await first.replace('funny', fakePrompts(6).map((p, i) => ({ ...p, id: `m${i}`, text: `Другое ${i}` })))).ok).toBe(true);
     const files = fs.readdirSync(path.join(dir, 'content'));
     expect(files.sort()).toEqual(['funny.json', 'funny.prev.json']);
     expect(JSON.parse(fs.readFileSync(path.join(dir, 'content', 'funny.prev.json'), 'utf8'))).toHaveLength(5);
     const second = new ContentStore({ builtin, dataDir: dir });
     expect(second.isCustom('funny')).toBe(true);
     expect(second.get('funny')).toHaveLength(6);
-    second.reset('funny');
+    await second.reset('funny');
     expect(fs.existsSync(path.join(dir, 'content', 'funny.json'))).toBe(false);
     expect(second.get('funny')).toHaveLength(12);
   });
 
-  it('a store without a data directory never touches the disk', () => {
+  it('a store without a data directory never touches the disk', async () => {
     const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22) } });
-    expect(store.replace('funny', fakePrompts(5)).ok).toBe(true);
+    expect((await store.replace('funny', fakePrompts(5))).ok).toBe(true);
     expect(store.get('funny')).toHaveLength(5);
   });
 });

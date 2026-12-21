@@ -1,13 +1,40 @@
-# Production container. The port is published on loopback only: a TLS reverse proxy sits in front.
+# Production stack: the app and its PostgreSQL. The app port is published on loopback only: a TLS reverse proxy sits in front.
+# The database has no published port: only the app reaches it, over the compose network.
 # Settings come from deploy/.env (see .env.example). Rooms live in memory: run exactly one instance.
 name: veselukha
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: veselukha
+      POSTGRES_USER: veselukha
+      # Letters and digits only: it is also written into DATABASE_URL below.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U veselukha -d veselukha"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 256m
+    cpus: 0.5
+    shm_size: 64m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
   web:
     build: ..
     image: ${IMAGE:-veselukha:latest}
     restart: unless-stopped
     init: true
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
+      DATABASE_URL: postgres://veselukha:${POSTGRES_PASSWORD}@db:5432/veselukha
       PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in deploy/.env}
       TRUST_PROXY: ${TRUST_PROXY:-1}
       DATA_DIR: /data
@@ -31,3 +58,4 @@ services:
 
 volumes:
   data:
+  pgdata:

@@ -431,3 +431,21 @@ export interface PlayerState extends BaseState {
 }
 
 export type RoomState = HostState | PlayerState;
+
+// ---- Records (GET /api/records) ----
+
+export interface RecordEntry {
+  name: string;
+  color: string;
+  score: number;
+  /** ISO timestamp of the game. */
+  date: string;
+}
+
+export type RecordsResponse =
+  | { enabled: false }
+  | {
+      enabled: true;
+      totalGames: number;
+      games: Record<'quiz' | 'funny' | 'draw', { totalGames: number; top: RecordEntry[] }>;
+    };

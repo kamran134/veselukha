@@ -6,10 +6,12 @@ import { useRemaining } from '../hooks';
 import { request } from '../socket';
 import { Chip, TimerBar, letterCount } from '../ui';
 import { Confetti } from './Confetti';
+import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
 export function DrawHost({ state, game }: { state: HostState; game: DrawHostView }) {
   const [error, setError] = useState<string | null>(null);
+  const recordIds = useRecordBadges('draw', game.standings, game.phase === 'final' && !game.noDrawings);
   const { fraction, ms } = useRemaining(game, false);
   const byId = new Map(state.players.map((p) => [p.id, p]));
   const connected = state.players.filter((p) => p.connected);
@@ -141,7 +143,7 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
               {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
             </h1>
           )}
-          <Standings rows={game.standings} />
+          <Standings rows={game.standings} records={recordIds} />
           <div className="final-actions">
             <button className="btn btn-big" onClick={() => void toLobby()}>
               Вернуться в лобби

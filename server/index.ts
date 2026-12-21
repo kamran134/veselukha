@@ -1,5 +1,6 @@
 import { createApp } from './app';
 import { loadConfig } from './config';
+import { PgDb, type Db } from './db/db';
 import { pickLanAddress } from './lan';
 
 let config;
@@ -10,6 +11,8 @@ try {
   process.exit(1);
 }
 
+const db: Db | undefined = config.databaseUrl ? new PgDb(config.databaseUrl) : undefined;
+
 let app;
 try {
   app = createApp({
@@ -18,6 +21,7 @@ try {
     trustProxy: config.trustProxy,
     dataDir: config.dataDir,
     adminPassword: config.adminPassword,
+    db,
   });
 } catch (err) {
   console.error(`Startup error: ${(err as Error).message}`);
@@ -25,9 +29,17 @@ try {
 }
 const { server, close } = app;
 
+try {
+  await app.ready; // migrations and content must be in place before the first player can connect
+} catch (err) {
+  console.error(`Database startup failed: ${(err as Error).message}`);
+  await db?.close().catch(() => {});
+  process.exit(1);
+}
+
 server.listen(config.port, '0.0.0.0', () => {
   console.log(`Veselukha listening on 0.0.0.0:${config.port} (${config.production ? 'production' : 'local'})`);
-  console.log(`Admin page: ${config.adminPassword ? 'on (/admin)' : 'off (ADMIN_PASSWORD is not set)'}; data in ${config.dataDir}`);
+  console.log(`Admin page: ${config.adminPassword ? 'on (/admin)' : 'off (ADMIN_PASSWORD is not set)'}; data in ${config.dataDir}; database: ${db ? 'on' : 'off (no DATABASE_URL, game history is not kept)'}`);
   if (config.publicUrl) console.log(`Public URL: ${config.publicUrl}`);
   else {
     console.log(`Host screen: http://localhost:${config.port}/host`);
@@ -43,6 +55,9 @@ for (const sig of ['SIGINT', 'SIGTERM'] as const) {
     stopping = true;
     console.log(`${sig} received, shutting down`);
     setTimeout(() => process.exit(1), 10_000).unref();
-    void close().then(() => process.exit(0));
+    void close()
+      .then(() => db?.close())
+      .catch(() => {})
+      .then(() => process.exit(0));
   });
 }

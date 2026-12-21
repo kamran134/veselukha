@@ -30,3 +30,7 @@
   .admin .row { grid-template-columns: minmax(0, 1fr) auto; }
   .admin .row-n { display: none; }
 }
+.admin .history-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; }
+.admin .history-main { display: grid; gap: 4px; min-width: 0; }
+.admin .history-players { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 700; }
+.admin .history-player { display: inline-flex; align-items: center; gap: 6px; }
