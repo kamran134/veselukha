@@ -6,6 +6,7 @@ import { getLang, useT } from '../i18n';
 import { leaveRoom, reconnect, request, switchRoom } from '../socket';
 import { HOST_KEY, readHostSession } from '../storage';
 import { Reconnecting, ReloadNotice } from '../ui';
+import { ChainHost } from './ChainHost';
 import { DrawHost } from './DrawHost';
 import { useHostFx } from './fx';
 import { SoundButton } from './SoundButton';
@@ -32,6 +33,8 @@ function GameScreen({ state, game }: { state: HostState; game: GameHostView }) {
       return <LieHost state={state} game={game} />;
     case 'spy':
       return <SpyHost state={state} game={game} />;
+    case 'chain':
+      return <ChainHost state={state} game={game} />;
     default:
       return <ReloadNotice />;
   }

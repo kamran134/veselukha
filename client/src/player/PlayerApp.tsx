@@ -7,6 +7,7 @@ import { LangSwitch } from '../LangSwitch';
 import { leaveRoom, request, switchRoom } from '../socket';
 import { LAST_CODE_KEY, normCode, playerTokenKey } from '../storage';
 import { Chip, Reconnecting, ReloadNotice } from '../ui';
+import { ChainPlayer } from './ChainPlayer';
 import { DrawPlayer } from './DrawPlayer';
 import { FunnyPlayer } from './FunnyPlayer';
 import { LiePlayer } from './LiePlayer';
@@ -84,6 +85,7 @@ export function PlayerApp() {
     } else setError(errorText(r.error));
   };
 
+  const drawing = (state?.game?.game === 'draw' || state?.game?.game === 'chain') && state.game.phase === 'draw';
   let body;
   if (state) body = <Room state={state} />;
   else if (booting && connected) body = <div className="center"><div className="spinner" /><p>{t.connection.connecting}</p></div>;
@@ -129,7 +131,7 @@ export function PlayerApp() {
     );
 
   return (
-    <main className={`player${state?.game?.game === 'draw' && state.game.phase === 'draw' ? ' player-draw' : ''}`}>
+    <main className={`player${drawing ? ' player-draw' : ''}`}>
       {body}
       {!connected || closedByServer ? <Reconnecting closedByServer={closedByServer} /> : null}
     </main>
@@ -150,6 +152,8 @@ function GameScreen({ state, game }: { state: PlayerState; game: GamePlayerView 
       return <LiePlayer state={state} game={game} />;
     case 'spy':
       return <SpyPlayer state={state} game={game} />;
+    case 'chain':
+      return <ChainPlayer state={state} game={game} />;
     default:
       return <ReloadNotice />;
   }

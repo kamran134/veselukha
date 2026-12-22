@@ -33,6 +33,7 @@ export function TextForm({
   onSubmit,
   rows = 4,
   sticky = false,
+  suggestions,
 }: {
   storageKey: string;
   max: number;
@@ -43,6 +44,8 @@ export function TextForm({
   rows?: number;
   /** Keeps the button on screen when the content above is long. */
   sticky?: boolean;
+  /** Ready texts; a tap copies one into the field. */
+  suggestions?: string[];
 }) {
   const t = useT();
   const [text, setText] = useState(() => readDraft(storageKey));
@@ -89,6 +92,11 @@ export function TextForm({
 
   return (
     <div className="f-write">
+      {suggestions?.map((s) => (
+        <button key={s} type="button" className="c-idea" disabled={timeUp} onClick={() => change(s)}>
+          {s}
+        </button>
+      ))}
       <textarea
         className={`input f-textarea${rows < 4 ? ' f-short' : ''}`}
         value={text}

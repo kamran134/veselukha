@@ -1,5 +1,6 @@
 import { DEFAULT_LANG, type Lang } from '../shared/i18n';
 import {
+  CHAIN_TEXT_MAX,
   CUSTOM_MIN_ONLY,
   LIE_ANSWER_MAX,
   LIE_DECOYS,
@@ -35,6 +36,7 @@ export interface CustomItems {
   who: Prompt[];
   lie: LieItem[];
   spy: SpyItem[];
+  chain: Prompt[];
 }
 
 type Item<G extends CustomGame = CustomGame> = CustomItems[G][number];
@@ -214,6 +216,14 @@ function parseSpy(lines: { n: number; text: string }[], issues: CustomIssue[], t
   return items;
 }
 
+/** Ready phrases are copied into the players' field, so they obey its limit. */
+function parseChain(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): Prompt[] {
+  for (const { n, text } of lines) {
+    if (answerLength(text) > CHAIN_TEXT_MAX) issues.push(issue(n, t.phraseTooLong(CHAIN_TEXT_MAX)));
+  }
+  return parsePrompts('chain')(lines, issues, t);
+}
+
 type Parser<G extends CustomGame> = (lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText, lang: Lang) => CustomItems[G];
 
 const PARSERS: { [G in CustomGame]: Parser<G> } = {
@@ -223,6 +233,7 @@ const PARSERS: { [G in CustomGame]: Parser<G> } = {
   who: parsePrompts('who'),
   lie: parseLie,
   spy: parseSpy,
+  chain: parseChain,
 };
 
 /** Parses the text of one game, one item per line. Nothing is returned unless every line is valid. */
@@ -250,6 +261,7 @@ const TEXT_KEYS: { [G in CustomGame]: (item: Item<G>) => string } = {
   lie: (i) => i.text.trim().toLowerCase(),
   // A room category may share its name with a permanent one: the host's words must not be lost.
   spy: (i) => [i.category.trim().toLowerCase(), ...i.words.map(normalizeGuess)].join('|'),
+  chain: promptKey,
 };
 
 /**

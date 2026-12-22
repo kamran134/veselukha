@@ -14,7 +14,7 @@ import { buildBankIndex, classifyGuess, loadDrawWords, normalizeGuess } from '..
 import { loadPrompts } from '../server/games/funny';
 import { loadQuestions } from '../server/games/quiz';
 import { DEFAULT_ROOM_TIMING, Room } from '../server/room';
-import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories } from './helpers';
+import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories, CHAIN_OPTS } from './helpers';
 
 const CYRILLIC = /[А-Яа-яЁё]/;
 const content = (name: string) => path.resolve(import.meta.dirname, `../server/content/${name}.json`);
@@ -102,7 +102,7 @@ describe('room language', () => {
         timing: DEFAULT_ROOM_TIMING,
         gameOptions: (l) => {
           asked.push(l);
-          return { quiz: QUIZ_OPTS(fakeQuestions(12)), funny: FUNNY_OPTS(fakePrompts(12)), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)) };
+          return { quiz: QUIZ_OPTS(fakeQuestions(12)), funny: FUNNY_OPTS(fakePrompts(12)), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)), chain: CHAIN_OPTS(fakePrompts(40)) };
         },
         baseUrl: () => 'http://x',
         onExpire: () => {},
@@ -171,6 +171,7 @@ describe('content per language', () => {
     who: fakePrompts(12),
     lie: fakeLies(12),
     spy: fakeCategories(12),
+    chain: fakePrompts(40),
     'funny.az': fakePrompts(7),
   });
   const items = Array.from({ length: 6 }, (_, i) => ({ text: `Tapşırıq ${i}` }));

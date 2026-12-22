@@ -5,7 +5,7 @@ import { createApp, type RunningApp } from '../server/app';
 import { CUSTOM_MAX_LINES, combineContent, parseCustom } from '../server/customContent';
 import { DEFAULT_ROOM_TIMING, Room } from '../server/room';
 import type { Ack, DrawPlayerView, HostState, PlayerState, RoomState } from '../shared/protocol';
-import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories } from './helpers';
+import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories, CHAIN_OPTS } from './helpers';
 
 const quizLine = (i: number) => `Свой вопрос ${i}? | верно${i} | не${i}a | не${i}b | не${i}c`;
 const quizText = (n: number) => Array.from({ length: n }, (_, i) => quizLine(i)).join('\n');
@@ -35,6 +35,14 @@ describe('parseCustom', () => {
     const ok = parseCustom('who', 'Кто первый?\nКто последний?');
     expect(ok.ok && ok.items.map((p) => p.id)).toEqual(['r-who-1', 'r-who-2']);
     expect(parseCustom('who', 'Одно\nодно').ok).toBe(false);
+  });
+
+  it('parses chain phrases of up to 60 characters', () => {
+    const ok = parseCustom('chain', 'Кот спит\nПёс поёт');
+    expect(ok.ok && ok.items.map((p) => p.id)).toEqual(['r-chain-1', 'r-chain-2']);
+    const bad = parseCustom('chain', ['Кот спит', 'я'.repeat(61), 'кот спит'].join('\n'));
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.issues.map((i) => i.line)).toEqual([2, 3]);
   });
 
   it('parses lies: one gap, the truth and three different lies', () => {
@@ -107,7 +115,7 @@ function setup(opts: { perGame?: number } = {}) {
     random: seeded(5),
     schedule: clock.schedule,
     timing: DEFAULT_ROOM_TIMING,
-    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), perGame), funny: FUNNY_OPTS(fakePrompts(12), perGame), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)) }),
+    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), perGame), funny: FUNNY_OPTS(fakePrompts(12), perGame), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)), chain: CHAIN_OPTS(fakePrompts(40)) }),
     baseUrl: () => 'http://x',
     onExpire: () => {},
   });

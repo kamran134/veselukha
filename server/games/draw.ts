@@ -2,17 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import {
-  DRAW_MAX_POINTS,
-  DRAW_MAX_STROKES,
   drawInputSchema,
   type DrawFeedEntry,
   type DrawHostView,
   type DrawPhase,
   type DrawPlayerView,
   type DrawReveal,
-  type DrawStroke,
   type Standing,
 } from '../../shared/protocol';
+import { DrawingPad } from './drawingPad';
 import { PhaseTimer, computeStandings, pickUnused, shuffle } from './shared';
 import type { Game, GameContext, InputResult } from './types';
 
@@ -140,12 +138,8 @@ interface Sheet {
   word: DrawWord;
   spare: DrawWord | null;
   swapped: boolean;
-  /** Any op was accepted, so the word can no longer be swapped. */
-  touched: boolean;
-  strokes: DrawStroke[];
-  points: number;
-  lastSeq: number;
-  done: boolean;
+  /** Once touched, the word can no longer be swapped. */
+  pad: DrawingPad;
 }
 
 interface Attempt {
@@ -197,11 +191,7 @@ class DrawGame implements Game {
         word,
         spare: picked[players.length + i] ?? null,
         swapped: false,
-        touched: false,
-        strokes: [],
-        points: 0,
-        lastSeq: 0,
-        done: false,
+        pad: new DrawingPad(),
       });
     });
     this.phase = 'draw';
@@ -217,7 +207,7 @@ class DrawGame implements Game {
         this.ctx
           .players()
           .map((p) => p.id)
-          .filter((id) => (this.sheets.get(id)?.strokes.length ?? 0) > 0),
+          .filter((id) => (this.sheets.get(id)?.pad.strokes.length ?? 0) > 0),
         this.ctx.random,
       );
       this.index = -1;
@@ -270,7 +260,7 @@ class DrawGame implements Game {
     if (input.type === 'guess') return this.handleGuess(playerId, input.text);
 
     if (input.type === 'swap') {
-      if (sheet.swapped || sheet.touched || !sheet.spare) return { ok: false, error: 'not_allowed' };
+      if (sheet.swapped || sheet.pad.touched || !sheet.spare) return { ok: false, error: 'not_allowed' };
       sheet.word = sheet.spare;
       sheet.spare = null;
       sheet.swapped = true;
@@ -279,40 +269,14 @@ class DrawGame implements Game {
     }
 
     if (input.type === 'done') {
-      if (sheet.done === input.done) return { ok: true };
-      sheet.done = input.done;
-      if (!this.checkEarlyEnd()) this.ctx.onChange();
+      if (sheet.pad.setDone(input.done) && !this.checkEarlyEnd()) this.ctx.onChange();
       return { ok: true };
     }
 
-    // Drawing op: a retry is acknowledged, a gap is an error.
-    if (input.seq <= sheet.lastSeq) return { ok: true };
-    if (input.seq > sheet.lastSeq + 1) return { ok: false, error: 'bad_input' };
-    const op = input.op;
-    if (op.kind === 'stroke') {
-      const n = op.stroke.p.length / 2;
-      if (sheet.strokes.length >= DRAW_MAX_STROKES || sheet.points + n > DRAW_MAX_POINTS) {
-        // The op is consumed so the client's queue does not stall on it.
-        sheet.lastSeq = input.seq;
-        return { ok: false, error: 'drawing_too_big' };
-      }
-      sheet.strokes.push(op.stroke);
-      sheet.points += n;
-    } else if (op.kind === 'undo') {
-      const last = sheet.strokes.pop();
-      if (last) sheet.points -= last.p.length / 2;
-    } else {
-      sheet.strokes = [];
-      sheet.points = 0;
-    }
-    sheet.lastSeq = input.seq;
-    sheet.touched = true;
+    const { result, reopened } = sheet.pad.apply(input.seq, input.op);
     // Ops are not rebroadcast; only drawing again after "done" changes what the host shows.
-    if (sheet.done) {
-      sheet.done = false;
-      this.ctx.onChange();
-    }
-    return { ok: true };
+    if (reopened) this.ctx.onChange();
+    return result;
   }
 
   private handleGuess(playerId: string, raw: string): InputResult {
@@ -353,7 +317,7 @@ class DrawGame implements Game {
     const connected = this.ctx.players().filter((p) => p.connected);
     let done: boolean;
     if (this.phase === 'draw') {
-      done = connected.length > 0 && connected.every((p) => this.sheets.get(p.id)?.done);
+      done = connected.length > 0 && connected.every((p) => this.sheets.get(p.id)?.pad.done);
     } else if (this.phase === 'guess') {
       const s = this.session as Session;
       const guessers = connected.filter((p) => p.id !== s.artistId);
@@ -418,8 +382,8 @@ class DrawGame implements Game {
     const s = this.session;
     return {
       ...this.base(),
-      finished: this.phase === 'draw' ? this.ctx.players().filter((p) => this.sheets.get(p.id)?.done).map((p) => p.id) : [],
-      strokes: this.artistSheet()?.strokes ?? [],
+      finished: this.phase === 'draw' ? this.ctx.players().filter((p) => this.sheets.get(p.id)?.pad.done).map((p) => p.id) : [],
+      strokes: this.artistSheet()?.pad.strokes ?? [],
       guessed: this.phase === 'guess' && s ? s.guessers.map((g) => g.id) : [],
       feed: this.phase === 'guess' && s ? s.feed.map((f) => ({ ...f })) : [],
       reveal: this.revealInfo(),
@@ -440,10 +404,10 @@ class DrawGame implements Game {
     return {
       ...this.base(),
       myWord: sheet && (drawing || (guessing && isArtist)) ? sheet.word.word : null,
-      canSwap: drawing && !!sheet && !sheet.swapped && !sheet.touched && sheet.spare !== null,
-      strokes: drawing && sheet ? sheet.strokes : [],
-      lastSeq: drawing && sheet ? sheet.lastSeq : 0,
-      done: drawing && !!sheet?.done,
+      canSwap: drawing && !!sheet && !sheet.swapped && !sheet.pad.touched && sheet.spare !== null,
+      strokes: drawing && sheet ? sheet.pad.strokes : [],
+      lastSeq: drawing && sheet ? sheet.pad.lastSeq : 0,
+      done: drawing && !!sheet?.pad.done,
       isArtist,
       solved: guessing && !!attempt?.solved,
       lastResult: guessing && attempt?.last ? { ...attempt.last } : null,

@@ -21,11 +21,12 @@ export interface ServerText {
   spyFormat(min: number, max: number, word: number): string;
   repeatedWordInLine: string;
   repeatedCategory: string;
+  phraseTooLong(max: number): string;
   tooFew(game: CustomGame, min: number): string;
 }
 
-const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов', who: 'вопросов', lie: 'вопросов', spy: 'категорий' };
-const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz', who: 'sual', lie: 'sual', spy: 'kateqoriya' };
+const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов', who: 'вопросов', lie: 'вопросов', spy: 'категорий', chain: 'фраз' };
+const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz', who: 'sual', lie: 'sual', spy: 'kateqoriya', chain: 'ifadə' };
 
 export const SERVER_TEXT: Record<Lang, ServerText> = {
   ru: {
@@ -46,6 +47,7 @@ export const SERVER_TEXT: Record<Lang, ServerText> = {
     spyFormat: (min, max, word) => `Нужен формат: категория: слово, слово, … — от ${min} до ${max} слов, каждое не длиннее ${word} символов.`,
     repeatedWordInLine: 'Слова в строке не должны повторяться.',
     repeatedCategory: 'Такая категория уже есть выше.',
+    phraseTooLong: (max) => `Фраза не длиннее ${max} символов.`,
     tooFew: (game, min) => `Для режима «Только свои» нужно минимум ${min} ${RU_NOUN[game]}.`,
   },
   az: {
@@ -66,6 +68,7 @@ export const SERVER_TEXT: Record<Lang, ServerText> = {
     spyFormat: (min, max, word) => `Format belə olmalıdır: kateqoriya: söz, söz, … — ${min}-${max} söz, hər biri ən çoxu ${word} simvol.`,
     repeatedWordInLine: 'Sətirdəki sözlər təkrarlanmamalıdır.',
     repeatedCategory: 'Bu kateqoriya yuxarıda artıq var.',
+    phraseTooLong: (max) => `İfadə ən çoxu ${max} simvol ola bilər.`,
     tooFew: (game, min) => `«Yalnız özünküləriniz» rejimi üçün ən azı ${min} ${AZ_NOUN[game]} lazımdır.`,
   },
 };

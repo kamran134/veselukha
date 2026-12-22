@@ -294,6 +294,8 @@ export function isTimed(g: GameHostView): boolean {
       return g.phase === 'write' || g.phase === 'vote';
     case 'spy':
       return g.phase === 'clue1' || g.phase === 'clue2' || g.phase === 'vote' || g.phase === 'guess';
+    case 'chain':
+      return g.phase === 'write' || g.phase === 'draw';
   }
 }
 
@@ -306,13 +308,17 @@ function phaseSound(g: GameHostView): SoundName | null {
     case 'clue2':
       return 'round';
     case 'guess':
+    case 'show':
       return 'round';
+    case 'draw':
+      // The drawing game only enters it at its start, which has its own sound.
+      return g.game === 'chain' ? 'round' : null;
     case 'reveal':
       return 'reveal';
     case 'scoreboard':
       return 'scores';
     case 'final':
-      return g.game === 'draw' && g.noDrawings ? 'scores' : 'fanfare';
+      return (g.game === 'draw' && g.noDrawings) || (g.game === 'chain' && g.nothing) ? 'scores' : 'fanfare';
     default:
       return null;
   }
@@ -333,6 +339,8 @@ function actedCount(g: GameHostView): number {
       return g.phase === 'write' ? g.submitted.length : g.phase === 'vote' ? g.voted.length : 0;
     case 'spy':
       return g.phase === 'clue1' || g.phase === 'clue2' ? g.submitted.length : g.phase === 'vote' ? g.voted.length : 0;
+    case 'chain':
+      return g.phase === 'write' || g.phase === 'draw' ? g.ready.length : 0;
   }
 }
 
@@ -376,6 +384,7 @@ export function detectSounds(prev: HostState | null, next: HostState): SoundName
     if (g.guessed.length > pg.guessed.length) out.push('correct');
     if (newFeedEntries(pg.feed, g.feed).some((e) => e.close)) out.push('close');
   }
+  if (g.game === 'chain' && pg.game === 'chain' && (g.chain?.entries.length ?? 0) > (pg.chain?.entries.length ?? 0)) out.push('submit');
   return out;
 }
 

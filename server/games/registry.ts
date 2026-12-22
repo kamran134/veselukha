@@ -1,5 +1,6 @@
 import { GAME_TEXT, type GameId, type Lang } from '../../shared/i18n';
 import type { GameInfo } from '../../shared/protocol';
+import { createChainGame } from './chain';
 import { createDrawGame } from './draw';
 import { createFunnyGame } from './funny';
 import { createLieGame } from './lie';
@@ -49,6 +50,12 @@ const GAMES: GameDefinition[] = [
     enabled: true,
     minPlayers: 3,
     create: (ctx, options) => createSpyGame(ctx, options.spy),
+  },
+  {
+    id: 'chain',
+    enabled: true,
+    minPlayers: 3,
+    create: (ctx, options) => createChainGame(ctx, options.chain),
   },
 ];
 

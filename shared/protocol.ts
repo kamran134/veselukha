@@ -47,6 +47,7 @@ export const ERROR_CODES = [
   'is_truth',
   'clue_is_word',
   'not_yourself',
+  'no_likes_left',
   'drawing_too_big',
   'too_fast',
   'rate_limited',
@@ -98,14 +99,14 @@ export const gameInputSchema = z.object({ payload: z.unknown() });
 // ---- Room content and background (host only) ----
 
 /** Games with an editable content list; the game id is also the name of the list. */
-export const CONTENT_KINDS = ['quiz', 'funny', 'draw', 'who', 'lie', 'spy'] as const;
+export const CONTENT_KINDS = ['quiz', 'funny', 'draw', 'who', 'lie', 'spy', 'chain'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 /** Smallest saved set in the admin page, so a game always has enough material. */
-export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20, who: 10, lie: 5, spy: 5 };
+export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20, who: 10, lie: 5, spy: 5, chain: 30 };
 export const CUSTOM_GAMES = CONTENT_KINDS;
 export type CustomGame = ContentKind;
 /** Smallest number of room items for the "only mine" mode. */
-export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20, who: 5, lie: 3, spy: 3 };
+export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20, who: 5, lie: 3, spy: 3, chain: 10 };
 export const CUSTOM_MODES = ['only', 'mix'] as const;
 export type CustomMode = (typeof CUSTOM_MODES)[number];
 export const CUSTOM_TEXT_MAX = 60_000;
@@ -214,22 +215,41 @@ export const drawStrokeSchema = z.object({
     .refine((p) => p.length % 2 === 0),
 });
 
+export const drawOpSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('stroke'), stroke: drawStrokeSchema }),
+  z.object({ kind: z.literal('undo') }),
+  z.object({ kind: z.literal('clear') }),
+]);
+
+export type DrawOp = z.infer<typeof drawOpSchema>;
+
+const drawOpInput = z.object({ type: z.literal('op'), seq: z.number().int().min(1).max(1_000_000), op: drawOpSchema });
+const drawDoneInput = z.object({ type: z.literal('done'), done: z.boolean() });
+
 export const drawInputSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('op'),
-    seq: z.number().int().min(1).max(1_000_000),
-    op: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('stroke'), stroke: drawStrokeSchema }),
-      z.object({ kind: z.literal('undo') }),
-      z.object({ kind: z.literal('clear') }),
-    ]),
-  }),
-  z.object({ type: z.literal('done'), done: z.boolean() }),
+  drawOpInput,
+  drawDoneInput,
   z.object({ type: z.literal('swap') }),
   z.object({ type: z.literal('guess'), text: z.string().max(DRAW_GUESS_MAX) }),
 ]);
 
 export type DrawInput = z.infer<typeof drawInputSchema>;
+
+// ---- Broken telephone input ----
+
+export const CHAIN_TEXT_MAX = 60;
+/** Likes one player may give while one chain is on the screen. */
+export const CHAIN_LIKES = 2;
+
+/** `step` pins an input to its step, so that a late retry never lands in the next one. */
+const chainStep = z.number().int().min(1).max(100);
+
+export const chainInputSchema = z.discriminatedUnion('type', [
+  drawOpInput.extend({ step: chainStep }),
+  drawDoneInput.extend({ step: chainStep }),
+  z.object({ type: z.literal('text'), step: chainStep, text: playerText(CHAIN_TEXT_MAX) }),
+  z.object({ type: z.literal('like'), entry: z.number().int().min(0).max(100) }),
+]);
 
 // ---- Server -> client views (event `state`) ----
 
@@ -605,8 +625,71 @@ export interface SpyPlayerView extends SpyBase {
   me: { score: number; place: number };
 }
 
-export type GameHostView = QuizHostView | FunnyHostView | DrawHostView | WhoHostView | LieHostView | SpyHostView;
-export type GamePlayerView = QuizPlayerView | FunnyPlayerView | DrawPlayerView | WhoPlayerView | LiePlayerView | SpyPlayerView;
+// ---- Broken telephone ----
+
+/** `write` and `draw` are the steps that make the chains; `show` replays them. */
+export type ChainPhase = 'write' | 'draw' | 'show' | 'final';
+export type ChainEntryKind = 'text' | 'drawing' | 'missed';
+
+interface ChainBase {
+  game: 'chain';
+  phase: ChainPhase;
+  /** Step number while the chains are made, chain number in `show`; 1-based. */
+  index: number;
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  standings: Standing[];
+  /** Final only: nobody wrote or drew anything. */
+  nothing: boolean;
+}
+
+export interface ChainHostEntry {
+  authorId: string;
+  kind: ChainEntryKind;
+  text: string | null;
+  strokes: DrawStroke[];
+  /** A ready idea used for a player who wrote nothing. */
+  auto: boolean;
+  likes: number;
+}
+
+export interface ChainHostView extends ChainBase {
+  /** Ids of players who are through with the current step. */
+  ready: string[];
+  /** `show` only: the chain on the screen, up to the entry that appeared last. */
+  chain: { entries: ChainHostEntry[]; length: number; works: boolean } | null;
+}
+
+export type ChainSource = { kind: 'text'; text: string } | { kind: 'drawing'; strokes: DrawStroke[] };
+
+export interface ChainPhoneEntry {
+  authorId: string;
+  kind: ChainEntryKind;
+  text: string | null;
+  auto: boolean;
+  mine: boolean;
+  liked: boolean;
+}
+
+export interface ChainPlayerView extends ChainBase {
+  /** The previous entry of the chain the recipient continues; null in the first step. */
+  source: ChainSource | null;
+  /** First step only: ready phrases to copy. */
+  ideas: string[];
+  myText: string | null;
+  /** Own strokes of the current drawing step. */
+  strokes: DrawStroke[];
+  lastSeq: number;
+  done: boolean;
+  /** `show` only: what has appeared of the chain on the screen, without drawings. */
+  chain: { entries: ChainPhoneEntry[]; length: number; works: boolean } | null;
+  likesLeft: number;
+  me: { score: number; place: number };
+}
+
+export type GameHostView = ChainHostView | QuizHostView | FunnyHostView | DrawHostView | WhoHostView | LieHostView | SpyHostView;
+export type GamePlayerView = ChainPlayerView | QuizPlayerView | FunnyPlayerView | DrawPlayerView | WhoPlayerView | LiePlayerView | SpyPlayerView;
 
 interface BaseState {
   code: string;

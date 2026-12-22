@@ -62,3 +62,18 @@ describe('sounds of the written-answer and impostor games', () => {
     expect(detectSounds(state(spy({ phase: 'vote' })), state(spy({ phase: 'vote', voted: ['a'] })))).toEqual(['submit']);
   });
 });
+
+describe('sounds of the broken telephone', () => {
+  const state = (o: object) => ({ ...base, game: { game: 'chain', phase: 'write', index: 1, ready: [], chain: null, nothing: false, ...o } }) as unknown as HostState;
+  const shown = (n: number) => ({ phase: 'show', chain: { entries: Array(n).fill({}), length: 3, works: false } });
+
+  it('sounds each step, chain and new entry', () => {
+    expect(detectSounds(state({}), state({ ready: ['a'] }))).toEqual(['submit']);
+    expect(detectSounds(state({}), state({ phase: 'draw', index: 2 }))).toEqual(['round']);
+    expect(detectSounds(state({ phase: 'write', index: 3 }), state(shown(1)))).toEqual(['round']);
+    expect(detectSounds(state(shown(1)), state(shown(2)))).toEqual(['submit']);
+    expect(detectSounds(state(shown(3)), state(shown(3)))).toEqual([]);
+    expect(detectSounds(state(shown(3)), state({ phase: 'final', index: 0 }))).toEqual(['fanfare']);
+    expect(detectSounds(state(shown(3)), state({ phase: 'final', index: 0, nothing: true }))).toEqual(['scores']);
+  });
+});

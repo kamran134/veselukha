@@ -433,6 +433,27 @@ describe('lie and spy over real sockets', () => {
     expect(await host.req('game:toLobby')).toEqual({ ok: true });
   });
 
+  it('plays a full broken telephone to the final', async () => {
+    const chain = { textMs: 3000, drawMs: 3000, showTextMs: 60, showDrawingMs: 60, showMissedMs: 60, showLastMs: 60, showMinMs: 0 };
+    const { host, players } = await table({ chain }, 'chain');
+    for (let step = 1; step <= 3; step++) {
+      for (const [i, p] of players.entries()) {
+        const phase = step === 2 ? 'draw' : 'write';
+        await p.c.waitFor<PlayerState>((s) => s.game?.game === 'chain' && s.game.phase === phase && s.game.index === step);
+        if (phase === 'write') {
+          expect(await p.c.req('game:input', { payload: { type: 'text', step, text: `фраза ${i}` } })).toEqual({ ok: true });
+        } else {
+          const stroke = { c: 0, w: 1, p: [1, 2, 3, 4] };
+          expect(await p.c.req('game:input', { payload: { type: 'op', step, seq: 1, op: { kind: 'stroke', stroke } } })).toEqual({ ok: true });
+          expect(await p.c.req('game:input', { payload: { type: 'done', step, done: true } })).toEqual({ ok: true });
+        }
+      }
+    }
+    const fin = await host.waitFor<HostState>((s) => s.game?.phase === 'final');
+    expect(fin.game!.standings).toHaveLength(3);
+    expect(await host.req('game:toLobby')).toEqual({ ok: true });
+  });
+
   it('plays a full impostor game to the final', async () => {
     const { host, players } = await table({ spy: { clueMs: 3000, voteMs: 3000, guessMs: 3000, revealMs: 60, scoreboardMs: 60 } }, 'spy');
     const ids = players.map((p) => (p.r.ok ? p.r.playerId : ''));

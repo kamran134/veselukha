@@ -1,4 +1,5 @@
 import type { ContentKind, ErrorCode, GameHostView, GamePlayerView } from '../../shared/protocol';
+import type { ChainOptions } from './chain';
 import type { DrawOptions } from './draw';
 import type { FunnyOptions } from './funny';
 import type { LieOptions } from './lie';
@@ -49,6 +50,7 @@ export interface GameOptions {
   who: WhoOptions;
   lie: LieOptions;
   spy: SpyOptions;
+  chain: ChainOptions;
 }
 
 /** Where each game keeps its content list inside its options. */
@@ -59,4 +61,5 @@ export const CONTENT_FIELD = {
   who: 'prompts',
   lie: 'items',
   spy: 'items',
+  chain: 'prompts',
 } as const satisfies { [K in ContentKind]: keyof GameOptions[K] };

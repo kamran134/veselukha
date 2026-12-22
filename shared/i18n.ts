@@ -7,7 +7,7 @@ export function isLang(v: unknown): v is Lang {
 }
 
 /** Every game, in the order of the lobby and the records tabs. */
-export const GAME_IDS = ['quiz', 'draw', 'funny', 'who', 'lie', 'spy'] as const;
+export const GAME_IDS = ['quiz', 'draw', 'funny', 'who', 'lie', 'spy', 'chain'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const GAME_TEXT: Record<Lang, Record<GameId, { title: string; description: string }>> = {
@@ -18,6 +18,7 @@ export const GAME_TEXT: Record<Lang, Record<GameId, { title: string; description
     who: { title: 'Кто из нас?', description: 'Голосуем, про кого из компании этот вопрос' },
     lie: { title: 'Правдоподобная ложь', description: 'Придумайте ложь и отыщите правду среди выдумок' },
     spy: { title: 'Самозванец', description: 'Один не знает слово. Вычислите его по подсказкам' },
+    chain: { title: 'Испорченный телефон', description: 'Фраза, рисунок, снова фраза: смотрим, что получилось' },
   },
   az: {
     quiz: { title: 'Viktorina', description: '10 sual: düzgün cavab nə qədər tez olsa, xal bir o qədər çoxdur' },
@@ -26,6 +27,7 @@ export const GAME_TEXT: Record<Lang, Record<GameId, { title: string; description
     who: { title: 'Hansımız?', description: 'Sual kimə aiddir? Səs verib seçirik' },
     lie: { title: 'Ağ yalan', description: 'Yalan uydurun və uydurmaların arasından həqiqəti tapın' },
     spy: { title: 'Casus', description: 'Bir nəfər sözü bilmir. İpuclarına görə onu tapın' },
+    chain: { title: 'Xarab telefon', description: 'Cümlə, rəsm, yenə cümlə: görək nə alınacaq' },
   },
 };
 

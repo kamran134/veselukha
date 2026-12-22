@@ -17,7 +17,7 @@ interface Draft {
   correctIndex: number;
   category: string;
   fact: string;
-  // one-line games (funny, who)
+  // one-line games (funny, who, chain)
   text: string;
   // draw
   word: string;
@@ -38,6 +38,7 @@ const LABELS: Record<ContentKind, { noun: string; field?: string }> = {
   who: { noun: 'вопросов', field: 'Вопрос' },
   lie: { noun: 'утверждений' },
   spy: { noun: 'категорий' },
+  chain: { noun: 'фраз', field: 'Фраза' },
 };
 
 const commaList = (s: string): string[] =>

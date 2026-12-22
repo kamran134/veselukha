@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  CHAIN_TEXT_MAX,
   CONTENT_KINDS,
   LIE_ANSWER_MAX,
   LIE_DECOYS,
@@ -32,6 +33,7 @@ interface RuItems {
   who: Prompt[];
   lie: LieItem[];
   spy: SpyItem[];
+  chain: Prompt[];
 }
 export type ContentItems = RuItems & { [K in ContentKind as `${K}.az`]: RuItems[K] };
 /** A missing Azerbaijani list falls back to the Russian one. */
@@ -57,7 +59,7 @@ export interface ContentStoreOptions {
   db?: Db;
 }
 
-const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema, who: promptsSchema, lie: lieItemsSchema, spy: spyItemsSchema } as const;
+const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema, who: promptsSchema, lie: lieItemsSchema, spy: spyItemsSchema, chain: promptsSchema } as const;
 
 /** Creates the data directory when missing and fails with a clear message when it is not writable. */
 export function ensureDataDir(dir: string): void {
@@ -298,15 +300,19 @@ const checkQuestion: ItemCheck = (raw, { issues, index, lang, seenText }) => {
   return { category, question, options, correctIndex: ci, ...(fact ? { fact } : {}) };
 };
 
-const checkPrompt: ItemCheck = (raw, { issues, index, seenText }) => {
-  const text = str(raw, 'text', 'Задание', 300, issues, index);
-  if (text !== undefined) {
-    const key = text.toLowerCase();
-    if (seenText.has(key)) issues.push({ index, field: 'text', message: 'Такое задание уже есть в списке.' });
-    seenText.add(key);
-  }
-  return { text };
-};
+const checkLine =
+  (label: string, repeated: string, max: number): ItemCheck =>
+  (raw, { issues, index, seenText }) => {
+    const text = str(raw, 'text', label, max, issues, index);
+    if (text !== undefined) {
+      const key = text.toLowerCase();
+      if (seenText.has(key)) issues.push({ index, field: 'text', message: repeated });
+      seenText.add(key);
+    }
+    return { text };
+  };
+
+const checkPrompt = checkLine('Задание', 'Такое задание уже есть в списке.', 300);
 
 const checkWord: ItemCheck = (raw, { issues, index, seenText }) => {
   const word = str(raw, 'word', 'Слово', 30, issues, index);
@@ -399,7 +405,7 @@ const checkSpy: ItemCheck = (raw, { issues, index, seenText }) => {
   return { category, words };
 };
 
-const CHECKS: Record<ContentKind, ItemCheck> = { quiz: checkQuestion, funny: checkPrompt, draw: checkWord, who: checkPrompt, lie: checkLie, spy: checkSpy };
+const CHECKS: Record<ContentKind, ItemCheck> = { quiz: checkQuestion, funny: checkPrompt, draw: checkWord, who: checkPrompt, lie: checkLie, spy: checkSpy, chain: checkLine('Фраза', 'Такая фраза уже есть в списке.', CHAIN_TEXT_MAX) };
 
 export function validateItems<S extends ContentSet>(
   set: S,

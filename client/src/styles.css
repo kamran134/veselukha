@@ -317,7 +317,7 @@ button:disabled { cursor: not-allowed; }
 .player-draw .timer { height: 10px; border-width: 2px; }
 .draw-phone { display: grid; gap: 6px; justify-items: center; align-content: start; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .draw-phone > * { width: 100%; }
-.d-canvas { position: relative; width: min(100%, calc(100vh - 262px)); width: min(100%, calc(100dvh - 262px)); min-width: 160px; aspect-ratio: 1; }
+.d-canvas { position: relative; width: min(100%, calc(100vh - 262px - var(--d-extra, 0px))); width: min(100%, calc(100dvh - 262px - var(--d-extra, 0px))); min-width: 160px; aspect-ratio: 1; }
 .d-svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; background: #fff; border: 3px solid var(--ink); border-radius: 14px; cursor: crosshair; }
 .d-over { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(35, 31, 43, 0.55); color: var(--paper); font-weight: 900; font-size: 1.6rem; border-radius: 14px; pointer-events: none; }
 .d-tools { display: flex; gap: 2px; }
@@ -464,3 +464,37 @@ code { background: rgba(35, 31, 43, 0.08); border-radius: 6px; padding: 1px 6px;
 .spy-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; font-weight: 900; }
 .spy-said { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: 0.95rem; color: var(--muted); }
 .f-choice.chosen .spy-said { color: var(--ink); }
+
+/* ---------- Broken telephone ---------- */
+.c-idea { min-height: 48px; padding: 8px 14px; text-align: left; font-weight: 700; line-height: 1.2; background: var(--paper); border: 3px dashed var(--ink); border-radius: 14px; overflow-wrap: anywhere; }
+.c-idea:disabled { opacity: 0.55; }
+/* The task above the canvas is taller than a single word, so the canvas gives up some height. */
+.draw-phone.c-draw-text { --d-extra: 36px; }
+.draw-phone.c-draw-redraw { --d-extra: 62px; }
+.c-draw-text .d-myword strong { font-size: 1.1rem; }
+.c-redraw { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.c-redraw .d-board { width: 104px; flex: none; border-width: 2px; border-radius: 10px; box-shadow: none; }
+.c-source { width: min(100%, 46vh); justify-self: center; }
+.c-source-text { font-size: 1.4rem; }
+
+.c-phone-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.c-phone-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-height: 76px; padding: 6px 10px; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; }
+.c-phone-entry .chip { font-size: 0.8rem; padding: 0 10px 0 6px; border-width: 2px; justify-self: start; }
+.c-phone-body { display: grid; gap: 4px; min-width: 0; }
+.c-phone-text { font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.c-dim { color: var(--muted); font-weight: 700; }
+.c-like { width: 60px; min-height: 60px; font-size: 1.7rem; line-height: 1; background: var(--paper); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 3px 0 var(--ink); }
+.c-like[aria-pressed='true'] { background: var(--coral); box-shadow: none; transform: translateY(3px); }
+.c-like:disabled:not([aria-pressed='true']) { opacity: 0.35; box-shadow: none; }
+
+.chain-host { display: flex; flex-direction: column; gap: 1.6vmin; min-height: 94vh; }
+.chain-host .q-head { min-height: 0; }
+.c-row { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 1.2vmin; align-items: stretch; }
+.c-card { display: flex; flex-direction: column; align-items: center; gap: 0.5em; min-width: 0; padding: 0.6em; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius); text-align: center; animation: rise-in 0.4s ease-out backwards; }
+.c-card.c-new { background: var(--mustard); box-shadow: var(--shadow); animation-name: bounce-in; }
+.host .c-card .chip { font-size: 0.95em; max-width: 100%; }
+.c-card .d-board { box-shadow: none; border-radius: 12px; }
+.c-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4em; width: 100%; min-height: 15vw; }
+.c-text { font-size: clamp(16px, 3vmin, 46px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; max-width: 100%; }
+.c-likes { font-size: 1.3em; font-weight: 900; min-height: 1.4em; }
+.c-works { text-align: center; }

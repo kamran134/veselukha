@@ -1,4 +1,5 @@
 import type { GameContext, GamePlayer } from '../server/games/types';
+import type { ChainOptions } from '../server/games/chain';
 import type { DrawOptions, DrawWord } from '../server/games/draw';
 import type { FunnyOptions, Prompt } from '../server/games/funny';
 import type { LieItem, LieOptions } from '../server/games/lie';
@@ -122,6 +123,17 @@ export const SPY_OPTS = (items: SpyItem[], rounds = 5): SpyOptions => ({
   guessMs: 25_000,
   revealMs: 10_000,
   scoreboardMs: 5_000,
+});
+
+export const CHAIN_OPTS = (prompts: Prompt[]): ChainOptions => ({
+  prompts,
+  textMs: 45_000,
+  drawMs: 75_000,
+  showTextMs: 4_000,
+  showDrawingMs: 6_000,
+  showMissedMs: 1_500,
+  showLastMs: 9_000,
+  showMinMs: 3_000,
 });
 
 export function fakeWords(n: number): DrawWord[] {
