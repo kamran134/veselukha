@@ -9,6 +9,9 @@ import { Confetti } from './Confetti';
 import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
+/** Up to this many players there is room for text that reads well from a sofa. */
+const ROOMY = 6;
+
 /** Who said what: one row per player, one column per finished circle. */
 function Hints({ players, hints }: { players: PublicPlayer[]; hints: SpyHostView['hints'] }) {
   const t = useT();
@@ -16,7 +19,7 @@ function Hints({ players, hints }: { players: PublicPlayer[]; hints: SpyHostView
   const circles = hints[0]?.texts.length ?? 0;
   if (circles === 0) return null;
   return (
-    <div className="spy-grid" style={{ '--circles': circles } as React.CSSProperties}>
+    <div className={`spy-grid${hints.length <= ROOMY ? ' spy-roomy' : ''}`} style={{ '--circles': circles } as React.CSSProperties}>
       <div className="spy-row spy-head">
         <span className="label">{t.spy.player}</span>
         {Array.from({ length: circles }, (_, i) => (
@@ -54,7 +57,7 @@ function Reveal({ players, reveal }: { players: PublicPlayer[]; reveal: SpyRevea
         {t.spy.outcome[reveal.outcome]}
         {reveal.outcome !== 'escaped' ? ` · ${reveal.picked === null ? t.spy.noPick : t.spy.picked(reveal.picked)}` : ''}
       </p>
-      <div className="w-others spy-cards">
+      <div className={`w-others spy-cards${players.length <= ROOMY ? ' spy-roomy' : ''}`}>
         {players.map((p, i) => {
           const impostor = p.id === reveal.impostorId;
           const voters = reveal.results.find((r) => r.playerId === p.id)?.voterIds ?? [];

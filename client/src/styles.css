@@ -264,6 +264,9 @@ button:disabled { cursor: not-allowed; }
 .w-card.w-big { background: var(--mustard); box-shadow: var(--shadow); padding: 0.7em; animation-name: bounce-in; }
 .w-big .w-count { color: var(--ink); }
 .w-big .w-name { font-size: 1.7em; }
+/* Few names got votes: use the free height for bigger text. */
+.w-roomy .w-chosen { font-size: 1.35em; }
+.w-roomy .w-others { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8vmin; font-size: 1.5em; }
 .w-outcome { text-align: center; }
 .w-final { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3vmin; align-items: start; }
 /* Ties are common here: a long list of winners must leave room for the table and the titles. */
@@ -431,6 +434,10 @@ code { background: rgba(35, 31, 43, 0.08); border-radius: 6px; padding: 1px 6px;
 .host .lie-row .chip { font-size: clamp(9px, 1.7vmin, 22px) !important; line-height: 1.2; padding-block: 0; }
 .lie-tag { font-size: clamp(10px, 1.7vmin, 22px); color: var(--muted); }
 .lie-truth .lie-tag { color: var(--ink); font-size: clamp(12px, 2.2vmin, 28px); }
+/* Few options: use the free height for bigger text. */
+.lie-roomy .f-card { font-size: clamp(16px, 4.4vmin, 60px); }
+.lie-roomy .lie-main .f-text { font-size: clamp(15px, 3.3vmin, 48px); }
+.host .lie-roomy .lie-row .chip, .lie-roomy .lie-tag { font-size: clamp(12px, 2.5vmin, 34px) !important; }
 /* Keyframes without a final state, so a dimmed row keeps its own opacity. */
 @keyframes lie-in { from { transform: translateX(-36px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -453,6 +460,9 @@ code { background: rgba(35, 31, 43, 0.08); border-radius: 6px; padding: 1px 6px;
 .spy-cards { align-items: stretch; }
 .w-card.spy-impostor { background: var(--mustard); box-shadow: var(--shadow); }
 .spy-mark { font-size: 0.8em; background: var(--violet); color: var(--paper); border-radius: 8px; padding: 0 8px; }
+.spy-roomy .spy-row { font-size: clamp(16px, 3.6vmin, 52px); padding-block: 0.25em; }
+.spy-grid.spy-roomy { gap: 1.2vmin; }
+.spy-cards.spy-roomy { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8vmin; font-size: 1.7em; }
 .spy-gain { color: var(--violet); }
 .spy-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 180px; padding: 10px 12px; overflow: hidden; text-align: center; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); }
 .spy-secret { font-size: 1.7rem; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; max-width: 100%; }
@@ -489,12 +499,15 @@ code { background: rgba(35, 31, 43, 0.08); border-radius: 6px; padding: 1px 6px;
 
 .chain-host { display: flex; flex-direction: column; gap: 1.6vmin; min-height: 94vh; }
 .chain-host .q-head { min-height: 0; }
-.c-row { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 1.2vmin; align-items: stretch; }
-.c-card { display: flex; flex-direction: column; align-items: center; gap: 0.5em; min-width: 0; padding: 0.6em; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius); text-align: center; animation: rise-in 0.4s ease-out backwards; }
-.c-card.c-new { background: var(--mustard); box-shadow: var(--shadow); animation-name: bounce-in; }
-.host .c-card .chip { font-size: 0.95em; max-width: 100%; }
-.c-card .d-board { box-shadow: none; border-radius: 12px; }
-.c-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4em; width: 100%; min-height: 15vw; }
-.c-text { font-size: clamp(16px, 3vmin, 46px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; max-width: 100%; }
-.c-likes { font-size: 1.3em; font-weight: 900; min-height: 1.4em; }
+.c-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2vmin; height: 28vh; }
+.c-stage { display: grid; justify-content: center; height: 48vh; }
+.c-card { display: flex; flex-direction: column; gap: 0.4em; min-width: 0; min-height: 0; padding: 0.5em 0.6em; background: var(--paper); border: 3px solid var(--ink); border-radius: var(--radius); text-align: center; animation: rise-in 0.4s ease-out backwards; }
+.c-card.c-new { width: min(90vw, 72vh); background: var(--mustard); box-shadow: var(--shadow); animation-name: bounce-in; }
+.c-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5em; min-height: 2em; }
+.host .c-card .chip { font-size: 0.95em; min-width: 0; }
+.c-card .d-board { box-shadow: none; border-radius: 12px; width: auto; height: 100%; max-width: 100%; }
+.c-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4em; min-height: 0; }
+.c-text { font-size: clamp(14px, 2.7vmin, 40px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; max-width: 100%; }
+.c-new .c-text { font-size: clamp(22px, 6vmin, 90px); }
+.c-likes { flex: none; font-size: 1.3em; font-weight: 900; }
 .c-works { text-align: center; }

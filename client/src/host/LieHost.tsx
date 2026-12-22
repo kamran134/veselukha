@@ -9,6 +9,9 @@ import { Confetti } from './Confetti';
 import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
+/** Up to this many options there is room for text that reads well from a sofa. */
+const ROOMY = 7;
+
 function Reveal({ players, options }: { players: PublicPlayer[]; options: LieRevealOption[] }) {
   const t = useT();
   const byId = new Map(players.map((p) => [p.id, p]));
@@ -18,7 +21,7 @@ function Reveal({ players, options }: { players: PublicPlayer[]; options: LieRev
       return p ? <Chip key={id} player={{ name: p.name, color: p.color }} /> : null;
     });
   return (
-    <div className="f-rows lie-list">
+    <div className={`f-rows lie-list${options.length <= ROOMY ? ' lie-roomy' : ''}`}>
       {options.map((o, i) => {
         const dim = o.kind !== 'truth' && o.voterIds.length === 0;
         return (
@@ -108,7 +111,7 @@ export function LieHost({ state, game }: { state: HostState; game: LieHostView }
             <span className="label">{t.lie.voteOnPhones}</span>
             <span className="label">{t.lie.voted(acted.length, connected.length)}</span>
           </div>
-          <div className="f-cards">
+          <div className={`f-cards${game.options.length <= ROOMY ? ' lie-roomy' : ''}`}>
             {game.options.map((o) => (
               <div key={o.id} className="f-card">
                 {o.text}

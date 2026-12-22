@@ -10,20 +10,22 @@ import { Confetti } from './Confetti';
 import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
-function Entry({ entry, author, newest }: { entry: ChainHostEntry; author?: PublicPlayer; newest: boolean }) {
+function Entry({ entry, author, newest }: { entry: ChainHostEntry; author?: PublicPlayer; newest?: boolean }) {
   const t = useT();
   return (
     <div className={`c-card${newest ? ' c-new' : ''}`}>
-      {author ? <Chip player={{ name: author.name, color: author.color }} /> : null}
+      <div className="c-head">
+        {author ? <Chip player={{ name: author.name, color: author.color }} /> : null}
+        <span className="c-likes" aria-label={t.chain.likes(entry.likes)}>
+          {entry.likes > 0 ? `❤ ${entry.likes}` : ''}
+        </span>
+      </div>
       <div className="c-body">
         {entry.kind === 'drawing' ? <DrawingBoard strokes={entry.strokes} /> : null}
         {entry.kind === 'text' ? <p className="c-text">{entry.text}</p> : null}
         {entry.kind === 'missed' ? <p className="c-text c-dim">{t.chain.missed}</p> : null}
         {entry.auto ? <span className="label">{t.chain.auto}</span> : null}
       </div>
-      <span className="c-likes" aria-label={t.chain.likes(entry.likes)}>
-        {entry.likes > 0 ? `❤ ${entry.likes}` : ''}
-      </span>
     </div>
   );
 }
@@ -40,6 +42,8 @@ export function ChainHost({ state, game }: { state: HostState; game: ChainHostVi
   const urgent = timed && ms > 0 && ms <= 5000;
   const secs = Math.ceil(ms / 1000);
   const title = game.phase === 'draw' ? t.chain.drawTitle : game.index === 1 ? t.chain.inventTitle : t.chain.describeTitle;
+
+  const newest = game.chain?.entries.at(-1);
 
   const toLobby = async () => {
     const r = await request('game:toLobby');
@@ -81,11 +85,17 @@ export function ChainHost({ state, game }: { state: HostState; game: ChainHostVi
 
       {game.phase === 'show' && game.chain ? (
         <>
-          <div key={game.index} className="c-row" style={{ '--cols': game.chain.length } as React.CSSProperties}>
-            {game.chain.entries.map((e, i) => (
-              <Entry key={i} entry={e} author={byId.get(e.authorId)} newest={i === game.chain!.entries.length - 1} />
+          {/* Earlier entries stay on top as a strip, the newest one is large enough for the whole room. */}
+          <div key={game.index} className="c-row">
+            {game.chain.entries.slice(0, -1).map((e, i) => (
+              <Entry key={i} entry={e} author={byId.get(e.authorId)} />
             ))}
           </div>
+          {newest ? (
+            <div key={`${game.index}.${game.chain.entries.length}`} className="c-stage">
+              <Entry entry={newest} author={byId.get(newest.authorId)} newest />
+            </div>
+          ) : null}
           {game.chain.works ? <p className="f-lead c-works bounce-in">{t.chain.works}</p> : null}
         </>
       ) : null}

@@ -36,7 +36,7 @@ function Reveal({ players, reveal }: { players: PublicPlayer[]; reveal: NonNulla
   };
 
   return (
-    <div className="w-reveal">
+    <div className={`w-reveal${reveal.results.length <= 5 ? ' w-roomy' : ''}`}>
       {reveal.outcome === 'split' ? (
         <>
           <p className="f-lead w-outcome">{t.who.split}</p>
