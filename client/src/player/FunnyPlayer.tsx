@@ -8,6 +8,7 @@ import {
 } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
+import { useT } from '../i18n';
 import { request } from '../socket';
 import { TimerBar } from '../ui';
 import { PhoneScoreboard } from './PhoneScoreboard';
@@ -37,6 +38,7 @@ function clipAnswer(s: string): string {
 }
 
 function WriteForm({ state, game, timeUp }: { state: PlayerState; game: FunnyPlayerView; timeUp: boolean }) {
+  const t = useT();
   const key = draftKey(state.code, game.index);
   const [text, setText] = useState(() => readDraft(key));
   const [sending, setSending] = useState(false);
@@ -84,8 +86,8 @@ function WriteForm({ state, game, timeUp }: { state: PlayerState; game: FunnyPla
         enterKeyHint="send"
         autoComplete="off"
         spellCheck
-        placeholder="Ваш ответ"
-        aria-label="Ваш ответ"
+        placeholder={t.funny.yourAnswer}
+        aria-label={t.funny.yourAnswer}
         disabled={timeUp}
       />
       <p className="f-counter">
@@ -93,13 +95,14 @@ function WriteForm({ state, game, timeUp }: { state: PlayerState; game: FunnyPla
       </p>
       {error ? <p className="error">{error}</p> : null}
       <button className="btn btn-big" disabled={!canSend} onClick={() => void submit()}>
-        Отправить
+        {t.common.send}
       </button>
     </div>
   );
 }
 
 function VoteForm({ state, game }: { state: PlayerState; game: FunnyPlayerView }) {
+  const t = useT();
   const allowed = game.votesAllowed;
   const [picked, setPicked] = useState<number[]>([]);
   const [sending, setSending] = useState(false);
@@ -141,22 +144,22 @@ function VoteForm({ state, game }: { state: PlayerState; game: FunnyPlayerView }
               onClick={() => toggle(a.id)}
             >
               <span className="f-choice-text">{a.text}</span>
-              {a.mine ? <b className="f-tag">Ваш ответ</b> : null}
+              {a.mine ? <b className="f-tag">{t.funny.yourAnswer}</b> : null}
             </button>
           );
         })}
       </div>
       <div className="f-sticky">
         {voted ? (
-          <p className="hint">Голос принят. Ждём остальных…</p>
+          <p className="hint">{t.funny.voteAccepted}</p>
         ) : (
           <>
             {error ? <p className="error">{error}</p> : null}
             <p className="f-counter">
-              Выбрано {picked.length} из {allowed}
+              {t.funny.picked(picked.length, allowed)}
             </p>
             <button className="btn btn-big" disabled={picked.length === 0 || sending || state.paused} onClick={() => void submit()}>
-              Проголосовать
+              {t.funny.vote}
             </button>
           </>
         )}
@@ -166,6 +169,7 @@ function VoteForm({ state, game }: { state: PlayerState; game: FunnyPlayerView }
 }
 
 export function FunnyPlayer({ state, game }: { state: PlayerState; game: FunnyPlayerView }) {
+  const t = useT();
   const { fraction, ms } = useRemaining(game, state.paused);
 
   if (game.phase === 'scoreboard' || game.phase === 'final') {
@@ -175,9 +179,9 @@ export function FunnyPlayer({ state, game }: { state: PlayerState; game: FunnyPl
   const head = (
     <>
       <p className="label">
-        Раунд {game.index} из {game.total}
+        {t.common.round(game.index, game.total)}
       </p>
-      {game.doubled ? <p className="notice">Последний раунд: очки ×2</p> : null}
+      {game.doubled ? <p className="notice">{t.common.lastRound}</p> : null}
     </>
   );
 
@@ -189,13 +193,13 @@ export function FunnyPlayer({ state, game }: { state: PlayerState; game: FunnyPl
         <p className="phone-q f-wrap">{game.prompt}</p>
         {game.myAnswer !== null ? (
           <>
-            <p className="label">Вы отправили</p>
+            <p className="label">{t.funny.youSent}</p>
             <p className="f-sent f-wrap">{game.myAnswer}</p>
-            <p className="hint">Ждём остальных…</p>
+            <p className="hint">{t.common.waitOthers}</p>
           </>
         ) : (
           <>
-            {ms <= 0 ? <p className="verdict bad">Не успели</p> : null}
+            {ms <= 0 ? <p className="verdict bad">{t.funny.tooLate}</p> : null}
             <WriteForm key={game.index} state={state} game={game} timeUp={ms <= 0} />
           </>
         )}
@@ -209,8 +213,8 @@ export function FunnyPlayer({ state, game }: { state: PlayerState; game: FunnyPl
         {head}
         <TimerBar fraction={fraction} />
         <p className="phone-q f-wrap">{game.prompt}</p>
-        {game.myAnswer === null ? <p className="hint">Вы не успели ответить, но голосовать можно.</p> : null}
-        <p className="label">Выберите самый смешной ответ</p>
+        {game.myAnswer === null ? <p className="hint">{t.funny.missedButVote}</p> : null}
+        <p className="label">{t.funny.pickFunniest}</p>
         <VoteForm key={game.index} state={state} game={game} />
       </div>
     );
@@ -222,22 +226,22 @@ export function FunnyPlayer({ state, game }: { state: PlayerState; game: FunnyPl
       {head}
       <p className="phone-q f-wrap">{game.prompt}</p>
       {rev?.nobody ? (
-        <p className="verdict">Никто ничего не придумал</p>
+        <p className="verdict">{t.funny.nobody}</p>
       ) : rev?.mine ? (
         <>
-          <p className={`verdict ${rev.mine.top ? 'ok' : ''}`}>{rev.mine.top ? 'Лучший ответ!' : 'Ваш ответ'}</p>
+          <p className={`verdict ${rev.mine.top ? 'ok' : ''}`}>{rev.mine.top ? t.funny.best : t.funny.yourAnswer}</p>
           <p className="f-sent f-wrap">{rev.mine.text}</p>
-          <p className="hint">Голосов: {rev.mine.votes}</p>
+          <p className="hint">{t.funny.votes(rev.mine.votes)}</p>
           <p className="big-gain">+{rev.gained}</p>
         </>
       ) : (
         <>
-          <p className="verdict bad">Не успели</p>
+          <p className="verdict bad">{t.funny.tooLate}</p>
           <p className="big-gain">+0</p>
         </>
       )}
       <p className="hint">
-        У вас {game.me.score} очков, место {game.me.place}
+        {t.common.youHave(game.me.score, game.me.place)}
       </p>
     </div>
   );

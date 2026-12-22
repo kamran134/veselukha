@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRoomConnection } from '../hooks';
+import { getLang, useT } from '../i18n';
 import { leaveRoom, reconnect, request, switchRoom } from '../socket';
 import { HOST_KEY, readHostSession } from '../storage';
 import { Reconnecting } from '../ui';
@@ -15,6 +16,7 @@ import { QuizHost } from './QuizHost';
 const BANNER_MS = 15_000;
 
 export function HostApp() {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   /** Set when the server closed the room for an update: the next new room is announced. */
@@ -41,7 +43,7 @@ export function HostApp() {
         sessionStorage.removeItem(HOST_KEY);
       }
       await switchRoom(null); // no room yet: any process may create it
-      const r = await request<{ code: string; hostToken: string }>('host:create');
+      const r = await request<{ code: string; hostToken: string }>('host:create', { lang: getLang() });
       if (!r.ok) return setError(errorText(r.error));
       const session = { code: r.code, hostToken: r.hostToken };
       sessionStorage.setItem(HOST_KEY, JSON.stringify(session));
@@ -85,18 +87,18 @@ export function HostApp() {
         <Lobby state={state} />
       ) : (
         <div className="center">
-          <h1 className="logo">Веселуха</h1>
-          <p className="muted">{error ?? 'Создаём комнату…'}</p>
+          <h1 className="logo">{t.brand}</h1>
+          <p className="muted">{error ?? t.host.creating}</p>
           {error ? (
             <button className="btn" onClick={() => reconnect()}>
-              Повторить
+              {t.common.retry}
             </button>
           ) : null}
         </div>
       )}
       {banner ? (
         <p className="notice host-banner" role="status">
-          Игра обновилась. Новая комната: {banner}
+          {t.host.updated(banner)}
         </p>
       ) : null}
       <SoundButton />

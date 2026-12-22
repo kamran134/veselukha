@@ -14,7 +14,7 @@ Server: Express 5 + Socket.IO 4, run with `tsx`. Client: React 19 + Vite. Valida
 - `server/app.ts`: `createApp(options)` returning http server, io and `close()`; `server/index.ts` starts it
 - `server/room.ts`: Room (players, phase, reconnects); `server/roomManager.ts`: codes, lookup, cleanup
 - `server/games/types.ts`: game module contract; `server/games/quiz.ts`; `server/games/registry.ts`
-- `server/content/quiz.ru.json`: questions
+- `server/content/quiz.{ru,az}.json`: questions (languages: `docs/SPEC-i18n.md`)
 - `client/`: Vite root (`index.html`, `src/`); `src/host/` shared screen, `src/player/` phone
 - `tests/`: unit and socket integration tests
 

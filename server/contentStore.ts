@@ -1,24 +1,28 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { FileContentBackend, PgContentBackend, type ContentBackend } from './contentBackends';
+import { CONTENT_SETS, FileContentBackend, PgContentBackend, splitSet, type ContentBackend, type ContentKind, type ContentSetName } from './contentBackends';
 import type { Db } from './db/db';
 import { drawWordsSchema, normalizeGuess, type DrawWord } from './games/draw';
 import { promptsSchema, type Prompt } from './games/funny';
 import { questionsSchema, type Question } from './games/quiz';
+import { SERVER_TEXT } from './texts';
 
-export const CONTENT_SETS = ['quiz', 'funny', 'draw'] as const;
-export type ContentSet = (typeof CONTENT_SETS)[number];
+export { CONTENT_SETS };
+export type ContentSet = ContentSetName;
 
-export interface ContentItems {
+interface RuItems {
   quiz: Question[];
   funny: Prompt[];
   draw: DrawWord[];
 }
+export type ContentItems = RuItems & { [K in ContentKind as `${K}.az`]: RuItems[K] };
+/** A missing Azerbaijani list falls back to the Russian one. */
+export type BuiltinItems = RuItems & Partial<ContentItems>;
 
 export const MAX_ITEMS = 2000;
 /** Smallest saved set, so a game always has enough material. */
-export const MIN_ITEMS: Record<ContentSet, number> = { quiz: 10, funny: 5, draw: 20 };
+export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20 };
 
 /** `index` is the position of the bad item; -1 means the list as a whole. */
 export interface ItemIssue {
@@ -30,7 +34,7 @@ export interface ItemIssue {
 export type ReplaceResult = { ok: true; count: number } | { ok: false; issues: ItemIssue[] };
 
 export interface ContentStoreOptions {
-  builtin: ContentItems;
+  builtin: BuiltinItems;
   /** Directory for mutable data. Without it the store lives in memory only and never touches disk. */
   dataDir?: string;
   warn?: (message: string) => void;
@@ -55,7 +59,7 @@ export function ensureDataDir(dir: string): void {
 export class ContentStore {
   private readonly builtin: ContentItems;
   private readonly lists: ContentItems;
-  private readonly custom: Record<ContentSet, boolean> = { quiz: false, funny: false, draw: false };
+  private readonly custom = new Set<ContentSet>();
   private readonly backend: ContentBackend | null;
   private readonly warn: (message: string) => void;
   private readonly fileDir: string | null;
@@ -68,8 +72,9 @@ export class ContentStore {
   /** With `db` call `init()` before use: it loads the sets (and imports old files) asynchronously. */
   constructor(private readonly options: ContentStoreOptions) {
     this.warn = options.warn ?? ((m: string) => console.warn(m));
-    this.builtin = options.builtin;
-    this.lists = { ...options.builtin };
+    const { quiz, funny, draw } = options.builtin;
+    this.builtin = { 'quiz.az': quiz, 'funny.az': funny, 'draw.az': draw, ...options.builtin };
+    this.lists = { ...this.builtin };
     this.fileDir = options.dataDir ? path.join(options.dataDir, 'content') : null;
     if (options.db) {
       this.backend = new PgContentBackend(options.db);
@@ -88,7 +93,7 @@ export class ContentStore {
     try {
       const parsed = parseStored(set, raw);
       (this.lists as unknown as Record<ContentSet, unknown>)[set] = parsed;
-      this.custom[set] = true;
+      this.custom.add(set);
       return true;
     } catch (err) {
       this.warn(`content: ${label} is invalid (${(err as Error).message.slice(0, 120)}), using the built-in list`);
@@ -146,7 +151,7 @@ export class ContentStore {
 
   private useBuiltin(set: ContentSet): void {
     (this.lists as unknown as Record<ContentSet, unknown>)[set] = this.builtin[set];
-    this.custom[set] = false;
+    this.custom.delete(set);
   }
 
   private async edit<T>(write: () => Promise<T>): Promise<T> {
@@ -165,7 +170,7 @@ export class ContentStore {
   }
 
   isCustom(set: ContentSet): boolean {
-    return this.custom[set];
+    return this.custom.has(set);
   }
 
   /**
@@ -179,7 +184,7 @@ export class ContentStore {
       const version = await this.backend?.save(set, checked.items);
       if (version) this.versions.set(set, version);
       (this.lists as unknown as Record<ContentSet, unknown>)[set] = checked.items;
-      this.custom[set] = true;
+      this.custom.add(set);
     });
     return { ok: true, count: checked.items.length };
   }
@@ -196,8 +201,9 @@ export class ContentStore {
 
 /** Throws when a stored list is not valid; the same checks the file store always applied. */
 function parseStored(set: ContentSet, raw: unknown): ContentItems[ContentSet] {
-  const parsed = SCHEMAS[set].parse(raw);
-  if (parsed.length < MIN_ITEMS[set] || parsed.length > MAX_ITEMS) throw new Error(`${parsed.length} items`);
+  const { kind } = splitSet(set);
+  const parsed = SCHEMAS[kind].parse(raw);
+  if (parsed.length < MIN_ITEMS[kind] || parsed.length > MAX_ITEMS) throw new Error(`${parsed.length} items`);
   return parsed as ContentItems[ContentSet];
 }
 
@@ -244,9 +250,10 @@ export function validateItems<S extends ContentSet>(
 ): { ok: true; items: ContentItems[S] } | { ok: false; issues: ItemIssue[] } {
   if (!Array.isArray(input)) return { ok: false, issues: [{ index: -1, field: 'items', message: 'Ожидался список.' }] };
   if (input.length > MAX_ITEMS) return { ok: false, issues: [{ index: -1, field: 'items', message: `Слишком много записей: не больше ${MAX_ITEMS}.` }] };
+  const { kind, lang } = splitSet(set);
   const issues: ItemIssue[] = [];
-  if (input.length < MIN_ITEMS[set]) {
-    issues.push({ index: -1, field: 'items', message: `Нужно минимум ${MIN_ITEMS[set]} записей, сейчас ${input.length}.` });
+  if (input.length < MIN_ITEMS[kind]) {
+    issues.push({ index: -1, field: 'items', message: `Нужно минимум ${MIN_ITEMS[kind]} записей, сейчас ${input.length}.` });
   }
   const usedIds = new Set<string>();
   // Keep ids that are already present first, so a generated id can never take one that comes later in the list.
@@ -276,9 +283,9 @@ export function validateItems<S extends ContentSet>(
     } else id = generateId(set, usedIds);
     seenIds.add(id);
 
-    if (set === 'quiz') {
+    if (kind === 'quiz') {
       const question = str(raw, 'question', 'Вопрос', 300, issues, index);
-      const category = str(raw, 'category', 'Категория', 40, issues, index, true) ?? 'Своё';
+      const category = str(raw, 'category', 'Категория', 40, issues, index, true) ?? SERVER_TEXT[lang].ownCategory;
       const fact = str(raw, 'fact', 'Факт', 400, issues, index, true);
       const options: string[] = [];
       if (!Array.isArray(raw.options) || raw.options.length !== 4) {
@@ -302,7 +309,7 @@ export function validateItems<S extends ContentSet>(
         seenText.add(key);
       }
       if (issues.length === before) items.push({ id, category, question, options, correctIndex: ci, ...(fact ? { fact } : {}) });
-    } else if (set === 'funny') {
+    } else if (kind === 'funny') {
       const text = str(raw, 'text', 'Задание', 300, issues, index);
       if (text !== undefined) {
         const key = text.toLowerCase();
@@ -335,7 +342,7 @@ export function validateItems<S extends ContentSet>(
 
   if (issues.length) return { ok: false, issues };
   // Last guard: the same schema the built-in lists pass.
-  const parsed = SCHEMAS[set].safeParse(items);
+  const parsed = SCHEMAS[kind].safeParse(items);
   if (!parsed.success) {
     return {
       ok: false,

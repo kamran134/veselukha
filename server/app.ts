@@ -6,11 +6,14 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { Server, type Socket } from 'socket.io';
 import { z } from 'zod';
+import type { Lang } from '../shared/i18n';
 import {
   gameInputSchema,
   gameStartSchema,
   hostBackgroundSchema,
+  hostCreateSchema,
   hostCustomSchema,
+  hostLangSchema,
   hostResumeSchema,
   playerJoinSchema,
   playerResumeSchema,
@@ -21,6 +24,7 @@ import { createAdminRouter, createMediaRouter } from './admin';
 import { DbSessions, MemorySessions } from './adminSessions';
 import { BackgroundStore } from './backgrounds';
 import { ADMIN_PASSWORD_MIN, DEFAULT_DRAIN_MAX_MS } from './config';
+import { contentSet } from './contentBackends';
 import { ContentStore, ensureDataDir } from './contentStore';
 import type { Db } from './db/db';
 import { migrate } from './db/migrate';
@@ -91,6 +95,8 @@ const CONTENT_POLL_MS = 30_000;
 
 const RECORDS_CACHE_MS = 30_000;
 
+const contentFile = (name: string) => path.resolve(import.meta.dirname, `content/${name}.json`);
+
 export interface Limits {
   failedAuthPerMin: number;
   createPerMin: number;
@@ -153,6 +159,9 @@ export function createApp(options: AppOptions = {}): RunningApp {
       quiz: options.questions ?? loadQuestions(),
       funny: options.prompts ?? loadPrompts(),
       draw: options.words ?? loadDrawWords(),
+      'quiz.az': loadQuestions(contentFile('quiz.az')),
+      'funny.az': loadPrompts(contentFile('funny.az')),
+      'draw.az': loadDrawWords(contentFile('draw.az')),
     },
     dataDir: options.dataDir,
     db: options.db,
@@ -189,10 +198,10 @@ export function createApp(options: AppOptions = {}): RunningApp {
   const recordsLimit = new RateLimiter(limits.recordsPerMin, 60_000, nowFn);
   const backgrounds = options.dataDir ? new BackgroundStore(options.dataDir) : null;
   // Read at the start of every game, so the admin page's edits apply to the next game without a restart.
-  const gameOptions = (): GameOptions => ({
-    quiz: { ...DEFAULT_QUIZ_TIMING, ...options.quiz, questions: store.get('quiz') },
-    funny: { ...DEFAULT_FUNNY_TIMING, ...options.funny, prompts: store.get('funny') },
-    draw: { ...DEFAULT_DRAW_TIMING, ...options.draw, words: store.get('draw') },
+  const gameOptions = (lang: Lang): GameOptions => ({
+    quiz: { ...DEFAULT_QUIZ_TIMING, ...options.quiz, questions: store.get(contentSet('quiz', lang)) },
+    funny: { ...DEFAULT_FUNNY_TIMING, ...options.funny, prompts: store.get(contentSet('funny', lang)) },
+    draw: { ...DEFAULT_DRAW_TIMING, ...options.draw, words: store.get(contentSet('draw', lang)) },
   });
   const timing: RoomTiming = { ...DEFAULT_ROOM_TIMING, ...options.timing };
   const staticDir = options.staticDir ?? path.resolve(import.meta.dirname, '../dist/client');
@@ -364,12 +373,12 @@ export function createApp(options: AppOptions = {}): RunningApp {
       return b.role === 'host' ? { role: 'host' } : { role: 'player', playerId: b.playerId! };
     };
 
-    on(socket, 'host:create', z.unknown(), (): Ack<{ code: string; hostToken: string }> => {
+    on(socket, 'host:create', hostCreateSchema, (data): Ack<{ code: string; hostToken: string }> => {
       if (manager.isDraining) return { ok: false, error: 'server_busy' };
       if (createLimit.isBlocked(ip)) return { ok: false, error: 'rate_limited' };
       if (manager.size() >= limits.maxRooms) return { ok: false, error: 'server_busy' };
       createLimit.record(ip);
-      const room = manager.create();
+      const room = manager.create(data.lang);
       bind({ code: room.code, role: 'host' });
       room.attachHost(socket.id);
       return { ok: true, code: room.code, hostToken: room.hostToken };
@@ -409,6 +418,13 @@ export function createApp(options: AppOptions = {}): RunningApp {
       const by = requester();
       if (!room || !by) return { ok: false, error: 'not_in_room' };
       return room.startGame(by, data.gameId);
+    });
+
+    on(socket, 'host:setLang', hostLangSchema, (data): Ack => {
+      const room = roomOf();
+      const by = requester();
+      if (!room || !by) return { ok: false, error: 'not_in_room' };
+      return room.setLang(by, data.lang);
     });
 
     on(socket, 'host:setCustom', hostCustomSchema, (data): Ack<{ count: number }> => {

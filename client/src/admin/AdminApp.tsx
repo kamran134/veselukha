@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, api, errorMessage } from './api';
 import { BackgroundsTab } from './BackgroundsTab';
-import { ContentEditor, type ContentSet } from './ContentEditor';
+import { ContentEditor, type ContentKind, type ContentSet } from './ContentEditor';
 import { HistoryTab } from './HistoryTab';
 import './admin.css';
 
 type Phase = 'loading' | 'disabled' | 'login' | 'ready' | 'offline';
-type Tab = ContentSet | 'backgrounds' | 'history';
+type Tab = ContentKind | 'backgrounds' | 'history';
+
+const SETS: ContentSet[] = ['quiz', 'funny', 'draw', 'quiz.az', 'funny.az', 'draw.az'];
 
 const TABS: { id: Tab; title: string }[] = [
   { id: 'quiz', title: 'Викторина' },
@@ -19,6 +21,7 @@ const TABS: { id: Tab; title: string }[] = [
 export function AdminApp() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [tab, setTab] = useState<Tab>('quiz');
+  const [lang, setLang] = useState<'ru' | 'az'>('ru');
   const dirtySets = useRef(new Set<ContentSet>());
 
   const check = useCallback(async () => {
@@ -92,9 +95,18 @@ export function AdminApp() {
               </button>
             ))}
           </div>
+          {tab === 'quiz' || tab === 'funny' || tab === 'draw' ? (
+            <div className="tabs" role="group" aria-label="Язык набора">
+              {(['ru', 'az'] as const).map((l) => (
+                <button key={l} type="button" aria-pressed={lang === l} className={`tab${lang === l ? ' on' : ''}`} onClick={() => setLang(l)}>
+                  {l === 'ru' ? 'Русский' : 'Азербайджанский'}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {/* All editors stay mounted, so unsaved edits survive a switch of tabs. */}
-          {(['quiz', 'funny', 'draw'] as const).map((s) => (
-            <div key={s} hidden={tab !== s}>
+          {SETS.map((s) => (
+            <div key={s} hidden={s !== (lang === 'ru' ? tab : `${tab}.az`)}>
               <ContentEditor set={s} onDirty={onDirty} />
             </div>
           ))}

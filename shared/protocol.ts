@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LANGS, type Lang } from './i18n';
 
 export const MAX_PLAYERS = 10;
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPRSTUVWXYZ';
@@ -61,7 +62,7 @@ export interface CustomIssue {
 
 export type Ack<T extends object = object> =
   | ({ ok: true } & T)
-  | { ok: false; error: ErrorCode; /** Russian text for the user, when the code alone is not enough. */ message?: string; issues?: CustomIssue[] };
+  | { ok: false; error: ErrorCode; /** Text for the user in the room's language, when the code alone is not enough. */ message?: string; issues?: CustomIssue[] };
 
 // ---- Client -> server payloads ----
 
@@ -83,6 +84,8 @@ const nameSchema = z
       .refine((s) => !/[\u0000-\u001f\u007f]/.test(s)),
   );
 
+export const hostCreateSchema = z.object({ lang: z.enum(LANGS).optional() });
+export const hostLangSchema = z.object({ lang: z.enum(LANGS) });
 export const hostResumeSchema = z.object({ code: codeSchema, hostToken: tokenSchema });
 export const playerJoinSchema = z.object({ code: codeSchema, name: nameSchema });
 export const playerResumeSchema = z.object({ code: codeSchema, playerToken: tokenSchema });
@@ -104,12 +107,12 @@ export const hostCustomSchema = z.object({
 });
 export const hostBackgroundSchema = z.object({ id: z.string().max(64) });
 
-/** Built-in themes of the shared screen; uploaded images are `img:<id>`. */
+/** Built-in themes of the shared screen (names in shared/i18n.ts); uploaded images are `img:<id>`. */
 export const THEMES = [
-  { id: 'theme:default', name: 'Классика' },
-  { id: 'theme:night', name: 'Ночь' },
-  { id: 'theme:mint', name: 'Мята' },
-  { id: 'theme:sunset', name: 'Закат' },
+  { id: 'theme:default' },
+  { id: 'theme:night' },
+  { id: 'theme:mint' },
+  { id: 'theme:sunset' },
 ] as const;
 export const DEFAULT_BACKGROUND = 'theme:default';
 
@@ -206,7 +209,7 @@ export interface PublicPlayer {
 export interface GameInfo {
   id: string;
   title: string;
-  /** One short Russian line shown in the game picker. */
+  /** One short line shown in the game picker, in the room's language like the title. */
   description: string;
   enabled: boolean;
   minPlayers: number;
@@ -409,6 +412,8 @@ export type GamePlayerView = QuizPlayerView | FunnyPlayerView | DrawPlayerView;
 
 interface BaseState {
   code: string;
+  /** Language of the room: interface, content and server messages. */
+  lang: Lang;
   /** True while the host screen is disconnected. */
   paused: boolean;
   screen: 'lobby' | 'game';

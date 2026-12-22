@@ -13,6 +13,7 @@ import {
 import { DrawingSvg } from '../DrawingSvg';
 import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
+import { t as dict, useT } from '../i18n';
 import { request } from '../socket';
 import { TimerBar, letterCount } from '../ui';
 import { PhoneScoreboard } from './PhoneScoreboard';
@@ -20,7 +21,6 @@ import { PhoneScoreboard } from './PhoneScoreboard';
 type QueueItem = { kind: 'op'; seq: number; op: object } | { kind: 'done'; done: boolean };
 
 const MIN_STEP = 4;
-const COLOR_NAMES = ['чёрный', 'красный', 'оранжевый', 'жёлтый', 'зелёный', 'синий', 'ластик'];
 const WIDTH_DOT = [6, 12, 20];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -29,6 +29,7 @@ function countPoints(strokes: DrawStroke[]): number {
 }
 
 function DrawSheet({ state, game }: { state: PlayerState; game: DrawPlayerView }) {
+  const t = useT();
   const { ms } = useRemaining(game, state.paused);
   const timeUp = ms <= 0;
   const [strokes, setStrokes] = useState<DrawStroke[]>(() => game.strokes);
@@ -96,7 +97,7 @@ function DrawSheet({ state, game }: { state: PlayerState; game: DrawPlayerView }
       if (!s) return;
       const all = strokesRef.current;
       if (all.length >= DRAW_MAX_STROKES || countPoints(all) + s.p.length / 2 > DRAW_MAX_POINTS) {
-        if (ui) setNote('Лист заполнен: сотрите что-нибудь');
+        if (ui) setNote(dict().draw.sheetFull);
         return;
       }
       strokesRef.current = [...all, s];
@@ -131,7 +132,7 @@ function DrawSheet({ state, game }: { state: PlayerState; game: DrawPlayerView }
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     if (activeId.current !== null || blocked) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (strokesRef.current.length >= DRAW_MAX_STROKES) return setNote('Лист заполнен: сотрите что-нибудь');
+    if (strokesRef.current.length >= DRAW_MAX_STROKES) return setNote(dict().draw.sheetFull);
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     activeId.current = e.pointerId;
@@ -210,7 +211,7 @@ function DrawSheet({ state, game }: { state: PlayerState; game: DrawPlayerView }
     <div className="draw-phone">
       <div className="d-top">
         <div className="d-myword">
-          <span className="d-hint">Нарисуйте</span>
+          <span className="d-hint">{t.draw.drawThis}</span>
           <strong>{game.myWord}</strong>
         </div>
         <span className="seconds d-seconds">{Math.ceil(ms / 1000)}</span>
@@ -230,16 +231,16 @@ function DrawSheet({ state, game }: { state: PlayerState; game: DrawPlayerView }
         >
           <DrawingSvg strokes={strokes} live={live} />
         </svg>
-        {timeUp ? <div className="d-over">Время вышло</div> : null}
+        {timeUp ? <div className="d-over">{t.common.timeUp}</div> : null}
       </div>
-      <div className="d-tools" role="group" aria-label="Цвет">
+      <div className="d-tools" role="group" aria-label={t.draw.color}>
         {DRAW_COLORS.map((c, i) => (
           <button
             key={c}
             type="button"
             className={`d-color${color === i ? ' on' : ''}${i === 6 ? ' d-eraser' : ''}`}
             style={{ background: c }}
-            aria-label={COLOR_NAMES[i]}
+            aria-label={t.draw.colors[i]}
             aria-pressed={color === i}
             onClick={() => setColor(i)}
           >
@@ -247,26 +248,26 @@ function DrawSheet({ state, game }: { state: PlayerState; game: DrawPlayerView }
           </button>
         ))}
       </div>
-      <div className="d-tools" role="group" aria-label="Инструменты">
+      <div className="d-tools" role="group" aria-label={t.draw.tools}>
         {DRAW_WIDTHS.map((_, i) => (
-          <button key={i} type="button" className={`d-btn${width === i ? ' on' : ''}`} aria-label={`Толщина ${i + 1}`} aria-pressed={width === i} onClick={() => setWidth(i)}>
+          <button key={i} type="button" className={`d-btn${width === i ? ' on' : ''}`} aria-label={t.draw.width(i + 1)} aria-pressed={width === i} onClick={() => setWidth(i)}>
             <i className="d-wdot" style={{ width: WIDTH_DOT[i], height: WIDTH_DOT[i] }} />
           </button>
         ))}
-        <button type="button" className="d-btn" aria-label="Отменить" onClick={undo} disabled={strokes.length === 0}>
+        <button type="button" className="d-btn" aria-label={t.draw.undo} onClick={undo} disabled={strokes.length === 0}>
           ↶
         </button>
-        <button type="button" className="d-btn" aria-label="Стереть всё" onClick={clear} disabled={strokes.length === 0}>
+        <button type="button" className="d-btn" aria-label={t.draw.clear} onClick={clear} disabled={strokes.length === 0}>
           🗑
         </button>
       </div>
       <div className="d-bottom">
         <button type="button" className={`btn d-done${done ? ' on' : ''}`} onClick={toggleDone} disabled={blocked}>
-          {done ? 'Готово ✓ (можно дорисовать)' : 'Готово'}
+          {done ? t.draw.doneOn : t.draw.done}
         </button>
         {showSwap ? (
           <button type="button" className="btn btn-alt d-swap" onClick={() => void swap()}>
-            Другое слово
+            {t.draw.otherWord}
           </button>
         ) : null}
       </div>
@@ -276,6 +277,7 @@ function DrawSheet({ state, game }: { state: PlayerState; game: DrawPlayerView }
 }
 
 function GuessForm({ game }: { game: DrawPlayerView }) {
+  const t = useT();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -299,17 +301,17 @@ function GuessForm({ game }: { game: DrawPlayerView }) {
   return (
     <div className="phone-quiz">
       <div className="d-top">
-        <div className="d-pattern d-pattern-phone" aria-label="Слово">
+        <div className="d-pattern d-pattern-phone" aria-label={t.draw.word}>
           {game.pattern}
-          <span className="d-hint"> букв: {letterCount(game.pattern)}</span>
+          <span className="d-hint"> {t.draw.lettersShort(letterCount(game.pattern))}</span>
         </div>
         <span className="seconds d-seconds">{Math.ceil(ms / 1000)}</span>
       </div>
       <TimerBar fraction={game.durationMs > 0 ? Math.min(1, ms / game.durationMs) : 0} />
       {game.solved ? (
         <>
-          <p className="verdict ok">Угадали! +{result?.points ?? 0}</p>
-          <p className="hint">Ждём остальных…</p>
+          <p className="verdict ok">{t.draw.youGuessed(result?.points ?? 0)}</p>
+          <p className="hint">{t.common.waitOthers}</p>
         </>
       ) : (
         <form className="d-guess" onSubmit={(e) => void submit(e)}>
@@ -325,16 +327,16 @@ function GuessForm({ game }: { game: DrawPlayerView }) {
             autoCapitalize="none"
             spellCheck={false}
             enterKeyHint="send"
-            placeholder="Что нарисовано?"
+            placeholder={t.draw.guessPlaceholder}
           />
           <button className="btn btn-big" type="submit" disabled={text.trim().length === 0}>
-            Отправить
+            {t.common.send}
           </button>
         </form>
       )}
       {!game.solved && result ? (
         <p key={result.n} className={`verdict ${result.kind === 'close' ? 'd-almost' : 'bad'}`}>
-          {result.kind === 'close' ? 'Почти!' : 'Мимо'}
+          {result.kind === 'close' ? t.draw.close : t.draw.wrong}
         </p>
       ) : null}
       {error ? <p className="error">{error}</p> : null}
@@ -343,15 +345,16 @@ function GuessForm({ game }: { game: DrawPlayerView }) {
 }
 
 export function DrawPlayer({ state, game }: { state: PlayerState; game: DrawPlayerView }) {
+  const t = useT();
   if (game.phase === 'draw') return <DrawSheet state={state} game={game} />;
 
   if (game.phase === 'guess') {
     if (game.isArtist)
       return (
         <div className="phone-quiz">
-          <p className="label">Ваш рисунок показывают на экране</p>
+          <p className="label">{t.draw.yours}</p>
           <h2 className="d-word-phone">{game.myWord}</h2>
-          <p className="verdict">Молчите и наблюдайте</p>
+          <p className="verdict">{t.draw.keepQuiet}</p>
         </div>
       );
     return <GuessForm key={game.index} game={game} />;
@@ -361,11 +364,11 @@ export function DrawPlayer({ state, game }: { state: PlayerState; game: DrawPlay
     const r = game.reveal;
     return (
       <div className="phone-quiz">
-        <p className="label">Это было</p>
+        <p className="label">{t.draw.itWas}</p>
         <h2 className="d-word-phone">{r.word}</h2>
-        {r.gained > 0 ? <p className="big-gain">+{r.gained}</p> : <p className="verdict bad">{game.isArtist ? 'Никто не угадал' : 'Не угадали'}</p>}
+        {r.gained > 0 ? <p className="big-gain">+{r.gained}</p> : <p className="verdict bad">{game.isArtist ? t.draw.nobodyGuessed : t.draw.notGuessed}</p>}
         <p className="hint">
-          Ваше место: {game.me.place} · {game.me.score} очков
+          {t.common.yourPlace(game.me.place, game.me.score)}
         </p>
       </div>
     );
@@ -374,7 +377,7 @@ export function DrawPlayer({ state, game }: { state: PlayerState; game: DrawPlay
   if (game.phase === 'final')
     return (
       <>
-        {game.noDrawings ? <p className="notice">Никто ничего не нарисовал.</p> : null}
+        {game.noDrawings ? <p className="notice">{t.draw.noDrawingsPhone}</p> : null}
         <PhoneScoreboard state={state} phase="final" me={game.me} standings={game.standings} />
       </>
     );

@@ -1,18 +1,12 @@
 import type { PublicPlayer } from '../../shared/protocol';
+import { useT } from './i18n';
 
 export const OPTION_STYLES = [
-  { letter: 'А', shape: '▲', cls: 'opt-a' },
-  { letter: 'Б', shape: '●', cls: 'opt-b' },
-  { letter: 'В', shape: '■', cls: 'opt-c' },
-  { letter: 'Г', shape: '◆', cls: 'opt-d' },
+  { shape: '▲', cls: 'opt-a' },
+  { shape: '●', cls: 'opt-b' },
+  { shape: '■', cls: 'opt-c' },
+  { shape: '◆', cls: 'opt-d' },
 ] as const;
-
-/** "минимум N игрока/игроков" style plural for the number of players. */
-export function playersWord(n: number): string {
-  const last = n % 10;
-  const teen = n % 100 >= 11 && n % 100 <= 14;
-  return !teen && last >= 2 && last <= 4 ? 'игрока' : 'игроков';
-}
 
 export function Chip({ player, extra }: { player: Pick<PublicPlayer, 'name' | 'color'> & { connected?: boolean; vip?: boolean }; extra?: string }) {
   return (
@@ -34,20 +28,21 @@ export function TimerBar({ fraction, urgent }: { fraction: number; urgent?: bool
 }
 
 export function Reconnecting({ closedByServer }: { closedByServer?: boolean }) {
+  const t = useT();
   return (
     <div className="overlay" role="alert">
       <div className="overlay-box">
         {closedByServer ? (
           <>
-            <p>Комната открыта в другом окне.</p>
+            <p>{t.connection.otherWindow}</p>
             <button className="btn" onClick={() => location.reload()}>
-              Подключиться здесь
+              {t.connection.connectHere}
             </button>
           </>
         ) : (
           <>
             <div className="spinner" />
-            <p>Переподключаемся…</p>
+            <p>{t.connection.reconnecting}</p>
           </>
         )}
       </div>

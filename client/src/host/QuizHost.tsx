@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { HostState, QuizHostView } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
+import { useT } from '../i18n';
 import { request } from '../socket';
 import { Chip, OPTION_STYLES, TimerBar } from '../ui';
 import { Confetti } from './Confetti';
@@ -9,6 +10,7 @@ import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
 export function QuizHost({ state, game }: { state: HostState; game: QuizHostView }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const recordIds = useRecordBadges('quiz', game.standings, game.phase === 'final');
   const { fraction, ms } = useRemaining(game, false);
@@ -28,7 +30,7 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
     <div className={`quiz-host${q ? ' quiz-round' : ''}`}>
       {game.phase !== 'final' ? <header className="q-head">
         <span className="pill">
-          Вопрос {game.index} из {game.total}
+          {t.common.question(game.index, game.total)}
         </span>
         {q ? <span className="pill pill-alt">{q.category}</span> : null}
         {game.phase === 'question' ? (
@@ -52,7 +54,7 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
               return (
                 <div key={i} className={`q-option ${st.cls}${cls}`}>
                   <span className="shape">
-                    {st.shape} {st.letter}
+                    {st.shape} {t.common.optionLetters[i]}
                   </span>
                   <span className="o-text">{text}</span>
                   {rev ? (
@@ -70,7 +72,7 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
           {game.phase === 'question' ? (
             <div className="answered">
               <span className="label">
-                Ответили: {answeredCount} из {state.players.filter((p) => p.connected).length}
+                {t.common.answered(answeredCount, state.players.filter((p) => p.connected).length)}
               </span>
               <span className="chips">
                 {state.players
@@ -88,7 +90,7 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
 
       {game.phase === 'scoreboard' ? (
         <>
-          <h1 className="q-text">Таблица очков</h1>
+          <h1 className="q-text">{t.common.scoreboard}</h1>
           <Standings rows={game.standings} />
         </>
       ) : null}
@@ -97,12 +99,12 @@ export function QuizHost({ state, game }: { state: HostState; game: QuizHostView
         <>
           <Confetti colors={state.players.map((p) => p.color)} />
           <h1 className="q-text bounce-in">
-            {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
+            {t.common.winners(winners.map((w) => w.name))}
           </h1>
           <Standings rows={game.standings} records={recordIds} />
           <div className="final-actions">
             <button className="btn btn-big" onClick={() => void toLobby()}>
-              Вернуться в лобби
+              {t.common.toLobby}
             </button>
             {error ? <p className="hint">{error}</p> : null}
           </div>

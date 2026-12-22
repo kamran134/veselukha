@@ -1,13 +1,17 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
+import type { Lang } from '../../../shared/i18n';
 import { MAX_PLAYERS, type HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
+import { chooseLang, setLang, useT } from '../i18n';
+import { LangSwitch } from '../LangSwitch';
 import { request } from '../socket';
-import { Chip, playersWord } from '../ui';
+import { Chip } from '../ui';
 import { RecordsModal } from './RecordsModal';
 import { SettingsModal } from './SettingsModal';
 
 export function Lobby({ state }: { state: HostState }) {
+  const t = useT();
   const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
@@ -31,34 +35,43 @@ export function Lobby({ state }: { state: HostState }) {
     setError(r.ok ? null : errorText(r.error));
   };
 
+  const pickLang = async (lang: Lang) => {
+    chooseLang(lang);
+    const r = await request('host:setLang', { lang });
+    if (r.ok) return setError(null);
+    setLang(state.lang ?? 'ru'); // the room kept its language
+    setError(errorText(r.error));
+  };
+
   return (
     <div className="lobby">
       <section className="lobby-join card">
-        <p className="label">Заходите с телефона</p>
+        <p className="label">{t.lobby.fromPhone}</p>
         <p className="address">{address}</p>
-        <p className="label">и введите код</p>
+        <p className="label">{t.lobby.enterCode}</p>
         <div className="code">{state.code}</div>
-        {qr ? <img className="qr" src={qr} alt={`QR-код для входа в комнату ${state.code}`} /> : null}
+        {qr ? <img className="qr" src={qr} alt={t.lobby.qrAlt(state.code)} /> : null}
       </section>
 
       <section className="lobby-main">
         <div className="lobby-head">
-          <h1 className="logo">Веселуха</h1>
+          <h1 className="logo">{t.brand}</h1>
           <span className="lobby-buttons">
+            <LangSwitch onPick={(lang) => void pickLang(lang)} />
             <button type="button" className="btn btn-small" onClick={() => setRecords(true)}>
-              🏆 Рекорды
+              🏆 {t.lobby.records}
             </button>
             <button type="button" className="btn btn-small" onClick={() => setSettings(true)}>
-              ⚙ Настройки
+              ⚙ {t.lobby.settings}
             </button>
           </span>
         </div>
         <div className="card">
           <p className="label">
-            Игроки: {state.players.length} из {MAX_PLAYERS}
+            {t.common.players(state.players.length, MAX_PLAYERS)}
           </p>
           <div className="chips">
-            {state.players.length === 0 ? <span className="muted">Пока никого. Ждём первых гостей…</span> : null}
+            {state.players.length === 0 ? <span className="muted">{t.lobby.nobody}</span> : null}
             {state.players.map((p) => (
               <Chip key={p.id} player={p} />
             ))}
@@ -71,23 +84,22 @@ export function Lobby({ state }: { state: HostState }) {
               <p className="game-desc">{g.description}</p>
               {g.id in state.custom && state.custom[g.id as keyof typeof state.custom] ? (
                 <p className="custom-note">
-                  свои: {state.custom[g.id as keyof typeof state.custom]!.count},{' '}
-                  {state.custom[g.id as keyof typeof state.custom]!.mode === 'mix' ? 'вместе со стандартными' : 'только свои'}
+                  {t.lobby.own(state.custom[g.id as keyof typeof state.custom]!.count, state.custom[g.id as keyof typeof state.custom]!.mode === 'mix')}
                 </p>
               ) : null}
               {g.enabled ? (
                 <>
                   <button className="btn btn-big" disabled={!g.canStart} onClick={() => void start(g.id)}>
-                    Начать
+                    {t.common.start}
                   </button>
                   {connectedCount < g.minPlayers ? (
                     <p className="need">
-                      Нужно минимум {g.minPlayers} {playersWord(g.minPlayers)}
+                      {t.common.needPlayers(g.minPlayers)}
                     </p>
                   ) : null}
                 </>
               ) : (
-                <span className="soon">скоро</span>
+                <span className="soon">{t.common.soon}</span>
               )}
             </div>
           ))}
@@ -95,8 +107,8 @@ export function Lobby({ state }: { state: HostState }) {
         <p className="hint">
           {error ??
             (state.games.some((g) => g.enabled && connectedCount >= g.minPlayers)
-              ? 'Всё готово! Нажмите «Начать» здесь или на телефоне VIP.'
-              : 'Ждём игроков. Начать может и экран, и первый игрок (VIP).')}
+              ? t.lobby.ready
+              : t.lobby.waiting)}
         </p>
       </section>
       {records ? <RecordsModal onClose={() => setRecords(false)} /> : null}

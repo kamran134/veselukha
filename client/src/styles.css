@@ -309,6 +309,11 @@ button:disabled { cursor: not-allowed; }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tab { min-height: 40px; padding: 0 16px; font-weight: 800; background: var(--paper); border: 3px solid var(--ink); border-radius: 999px; }
 .tab.on { background: var(--mustard); }
+.lang-switch { display: inline-flex; gap: 6px; }
+.lang-switch button { min-width: 52px; min-height: 44px; padding: 0 14px; font-weight: 800; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: 999px; }
+.lang-switch button.on { background: var(--mustard); }
+.host .lang-switch button { min-height: 2.4em; }
+.landing .lang-switch { justify-self: end; }
 code { background: rgba(35, 31, 43, 0.08); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
 
 /* ---------- Host themes and backgrounds ---------- */
@@ -362,7 +367,8 @@ code { background: rgba(35, 31, 43, 0.08); border-radius: 6px; padding: 1px 6px;
 }
 
 /* ---------- Records ---------- */
-.lobby-buttons { display: flex; flex-wrap: wrap; gap: 0.6em; }
+.lobby-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6em; }
+.host .lobby-head .logo { font-size: 3em; }
 .records-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .records { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .records li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto 3.2em; gap: 8px; align-items: center; padding: 4px 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; font-weight: 700; }

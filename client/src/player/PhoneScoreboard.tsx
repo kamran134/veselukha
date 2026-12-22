@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PlayerState, Standing } from '../../../shared/protocol';
 import { errorText } from '../errors';
+import { useT } from '../i18n';
 import { request } from '../socket';
 import { Chip } from '../ui';
 
@@ -16,12 +17,13 @@ export function PhoneScoreboard({
   me: { score: number; place: number };
   standings: Standing[];
 }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="phone-quiz">
-      <h2>{phase === 'final' ? 'Игра окончена!' : 'Таблица очков'}</h2>
+      <h2>{phase === 'final' ? t.player.gameOver : t.common.scoreboard}</h2>
       <p className="hint">
-        Ваше место: {me.place} · {me.score} очков
+        {t.common.yourPlace(me.place, me.score)}
       </p>
       <ol className="standings phone-standings">
         {standings.map((r) => (
@@ -39,10 +41,10 @@ export function PhoneScoreboard({
             void request('game:toLobby').then((r) => setError(r.ok ? null : errorText(r.error)));
           }}
         >
-          Вернуться в лобби
+          {t.common.toLobby}
         </button>
       ) : null}
-      {phase === 'final' && !state.you.vip ? <p className="hint">Ждём, пока VIP или экран вернёт всех в лобби.</p> : null}
+      {phase === 'final' && !state.you.vip ? <p className="hint">{t.player.waitVip}</p> : null}
       {error ? <p className="error">{error}</p> : null}
     </div>
   );

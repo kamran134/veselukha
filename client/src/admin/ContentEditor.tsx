@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, api, errorMessage, type ItemIssue } from './api';
 
-export type ContentSet = 'quiz' | 'funny' | 'draw';
+export type ContentKind = 'quiz' | 'funny' | 'draw';
+/** The plain name is the Russian list. */
+export type ContentSet = ContentKind | `${ContentKind}.az`;
 
 interface Draft {
   /** Local key, never sent. */
@@ -20,7 +22,7 @@ interface Draft {
   aliases: string;
 }
 
-const LABELS: Record<ContentSet, { title: string; noun: string; min: number }> = {
+const LABELS: Record<ContentKind, { title: string; noun: string; min: number }> = {
   quiz: { title: 'Викторина', noun: 'вопросов', min: 10 },
   funny: { title: 'Смешные ответы', noun: 'заданий', min: 5 },
   draw: { title: 'Рисовалка', noun: 'слов', min: 20 },
@@ -50,7 +52,7 @@ function toDraft(raw: unknown): Draft {
   return d;
 }
 
-function toItem(set: ContentSet, d: Draft): Record<string, unknown> {
+function toItem(set: ContentKind, d: Draft): Record<string, unknown> {
   const id = d.id ? { id: d.id } : {};
   if (set === 'quiz') {
     return { ...id, category: d.category.trim(), question: d.question, options: d.options, correctIndex: d.correctIndex, ...(d.fact.trim() ? { fact: d.fact } : {}) };
@@ -63,7 +65,7 @@ function toItem(set: ContentSet, d: Draft): Record<string, unknown> {
   return { ...id, word: d.word, ...(aliases.length ? { aliases } : {}) };
 }
 
-function searchText(set: ContentSet, d: Draft): string {
+function searchText(set: ContentKind, d: Draft): string {
   const parts = set === 'quiz' ? [d.question, ...d.options, d.category] : set === 'funny' ? [d.text] : [d.word, d.aliases];
   return parts.join(' ').toLowerCase();
 }
@@ -71,7 +73,8 @@ function searchText(set: ContentSet, d: Draft): string {
 const SHOWN_MAX = 200;
 
 export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set: ContentSet, dirty: boolean) => void }) {
-  const label = LABELS[set];
+  const kind = set.split('.')[0] as ContentKind;
+  const label = LABELS[kind];
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [baseline, setBaseline] = useState('[]');
   const [custom, setCustom] = useState(false);
@@ -86,7 +89,7 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
       const r = await api<{ items: unknown[]; custom: boolean }>('GET', `/content/${set}`);
       const list = r.items.map(toDraft);
       setDrafts(list);
-      setBaseline(JSON.stringify(list.map((d) => toItem(set, d))));
+      setBaseline(JSON.stringify(list.map((d) => toItem(kind, d))));
       setCustom(r.custom);
       setIssues([]);
     } catch (err) {
@@ -98,7 +101,7 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
     void load();
   }, [load]);
 
-  const payload = useMemo(() => (drafts ? drafts.map((d) => toItem(set, d)) : []), [drafts, set]);
+  const payload = useMemo(() => (drafts ? drafts.map((d) => toItem(kind, d)) : []), [drafts, kind]);
   const dirty = drafts !== null && JSON.stringify(payload) !== baseline;
   useEffect(() => onDirty(set, dirty), [dirty, onDirty, set]);
 
@@ -166,14 +169,14 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
   if (!drafts) return <p className="muted">{message ? message.text : 'Загрузка…'}</p>;
 
   const q = search.trim().toLowerCase();
-  const rows = drafts.map((d, index) => ({ d, index })).filter((r) => !q || searchText(set, r.d).includes(q));
+  const rows = drafts.map((d, index) => ({ d, index })).filter((r) => !q || searchText(kind, r.d).includes(q));
   const shown = rows.slice(0, SHOWN_MAX);
 
   return (
     <div className="editor">
       <div className="toolbar">
         <span className="count">
-          {label.title}: {drafts.length} {label.noun}
+          {label.title}, {set === kind ? 'русский' : 'азербайджанский'}: {drafts.length} {label.noun}
           {custom ? ' · свой набор' : ' · стандартный набор'}
           {dirty ? ' · есть несохранённые правки' : ''}
         </span>
@@ -221,7 +224,7 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
           <li key={d.key} className={`row${issuesFor(index).length ? ' row-bad' : ''}`}>
             <span className="row-n">{index + 1}</span>
             <div className="row-fields">
-              {set === 'quiz' ? (
+              {kind === 'quiz' ? (
                 <>
                   <input className="input" aria-label="Вопрос" placeholder="Вопрос" value={d.question} onChange={(e) => update(d.key, { question: e.target.value })} />
                   <div className="answers">
@@ -249,7 +252,7 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
                     <input className="input" aria-label="Интересный факт" placeholder="Факт после ответа (необязательно)" value={d.fact} onChange={(e) => update(d.key, { fact: e.target.value })} />
                   </div>
                 </>
-              ) : set === 'funny' ? (
+              ) : kind === 'funny' ? (
                 <input className="input" aria-label="Задание" placeholder="Задание" value={d.text} onChange={(e) => update(d.key, { text: e.target.value })} />
               ) : (
                 <div className="pair">

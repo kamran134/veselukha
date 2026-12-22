@@ -1,9 +1,26 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import type { Lang } from '../shared/i18n';
 import type { Db } from './db/db';
 
-export type ContentSetName = 'quiz' | 'funny' | 'draw';
+export type ContentKind = 'quiz' | 'funny' | 'draw';
+/**
+ * A stored list: the plain name is the Russian one (data saved before there were languages stays valid, and the
+ * previous version of the server ignores the names it does not know).
+ */
+export type ContentSetName = ContentKind | `${ContentKind}.az`;
+export const CONTENT_SETS: readonly ContentSetName[] = ['quiz', 'funny', 'draw', 'quiz.az', 'funny.az', 'draw.az'];
+
+export function contentSet<K extends ContentKind>(kind: K, lang: Lang): K | `${K}.az` {
+  return lang === 'az' ? `${kind}.az` : kind;
+}
+
+export function splitSet(set: ContentSetName): { kind: ContentKind; lang: Lang } {
+  const [kind, lang] = set.split('.') as [ContentKind, 'az' | undefined];
+  return { kind, lang: lang ?? 'ru' };
+}
+
 export type RawSets = Partial<Record<ContentSetName, unknown>>;
 
 /** Where edited content is persisted. `get()` of the store never touches it: reads come from the store's cache. */
@@ -30,7 +47,7 @@ export class FileContentBackend implements ContentBackend {
   /** Reads every existing file; a file that cannot be parsed is reported through `onError` and skipped. */
   loadSync(onError: (set: ContentSetName, err: Error) => void): RawSets {
     const out: RawSets = {};
-    for (const set of ['quiz', 'funny', 'draw'] as const) {
+    for (const set of CONTENT_SETS) {
       const file = this.file(set);
       if (!fs.existsSync(file)) continue;
       try {

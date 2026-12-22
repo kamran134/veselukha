@@ -1,6 +1,6 @@
 # Веселуха — party game web app (spec: docs/SPEC.md)
 
-Code and comments in English, all UI text in Russian. Single npm package: Express 5 + Socket.IO (server/), React 19 + Vite (client/), shared zod protocol (shared/).
+Code and comments in English, UI text in Russian and Azerbaijani, only through the dictionaries (`client/src/i18n/`, `server/texts.ts`, `shared/i18n.ts`; rules in `docs/SPEC-i18n.md`; `/admin` is Russian only). Single npm package: Express 5 + Socket.IO (server/), React 19 + Vite (client/), shared zod protocol (shared/).
 
 ## Run / Test / Deploy
 - Install: `npm ci --no-audit --no-fund --loglevel=error`
@@ -14,4 +14,4 @@ Code and comments in English, all UI text in Russian. Single npm package: Expres
 - Health: `GET /healthz`. Rooms live in memory (history and content in PostgreSQL when `DATABASE_URL` is set; tests use PGlite): each process holds its own rooms (routing by code letter); a crash or restart of one process ends its games.
 - Windows firewall must allow inbound TCP on the port for phones to connect (see README.md).
 - Content: `/admin` edits permanent questions/words and uploads backgrounds (`server/admin.ts`, `contentStore.ts`, `backgrounds.ts`); per-room content and background are set in the host lobby (`server/customContent.ts`, spec `docs/SPEC-content.md`).
-- Layout: `server/room.ts` (rooms, VIP, reconnects), `server/games/*` (game modules via registry, common parts in `shared.ts`; specs in `docs/SPEC-*.md`, content in `server/content/*.ru.json`), `server/security.ts` (limits, origin).
+- Layout: `server/room.ts` (rooms, VIP, reconnects), `server/games/*` (game modules via registry, common parts in `shared.ts`; specs in `docs/SPEC-*.md`, content in `server/content/*.{ru,az}.json`), `server/security.ts` (limits, origin).

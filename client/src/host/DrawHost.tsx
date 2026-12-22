@@ -3,6 +3,7 @@ import type { DrawHostView, HostState } from '../../../shared/protocol';
 import { DrawingBoard } from '../DrawingSvg';
 import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
+import { useT } from '../i18n';
 import { request } from '../socket';
 import { Chip, TimerBar, letterCount } from '../ui';
 import { Confetti } from './Confetti';
@@ -10,6 +11,7 @@ import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
 export function DrawHost({ state, game }: { state: HostState; game: DrawHostView }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const recordIds = useRecordBadges('draw', game.standings, game.phase === 'final' && !game.noDrawings);
   const { fraction, ms } = useRemaining(game, false);
@@ -30,7 +32,7 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
     <div className="draw-host">
       {game.phase !== 'final' ? (
         <header className="q-head">
-          <span className="pill">{game.phase === 'draw' ? 'Рисуем!' : `Рисунок ${game.index} из ${game.total}`}</span>
+          <span className="pill">{game.phase === 'draw' ? t.draw.drawing : t.draw.drawingOf(game.index, game.total)}</span>
           {timed ? (
             <span key={urgent ? secs : 'calm'} className={`seconds${urgent ? ' urgent' : ''}`}>
               {secs}
@@ -42,11 +44,11 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
 
       {game.phase === 'draw' ? (
         <>
-          <h1 className="f-prompt f-prompt-big">Рисуйте на телефонах!</h1>
-          <p className="f-lead">У каждого своё секретное слово. Потом все угадывают чужие рисунки.</p>
+          <h1 className="f-prompt f-prompt-big">{t.draw.drawOnPhones}</h1>
+          <p className="f-lead">{t.draw.lead}</p>
           <div className="answered">
             <span className="label">
-              Готовы: {game.finished.length} из {connected.length}
+              {t.draw.ready(game.finished.length, connected.length)}
             </span>
             <span className="chips">
               {state.players
@@ -64,16 +66,16 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
           <DrawingBoard strokes={game.strokes} />
           <div className="d-side">
             <div className="d-artist">
-              <span className="label">Рисует</span>
+              <span className="label">{t.draw.draws}</span>
               {artist ? <Chip player={artist} /> : null}
             </div>
-            <div key={game.index} className="d-pattern" aria-label="Слово">
+            <div key={game.index} className="d-pattern" aria-label={t.draw.word}>
               {game.pattern}
             </div>
-            <span className="label">Букв: {letterCount(game.pattern)}</span>
+            <span className="label">{t.draw.letters(letterCount(game.pattern))}</span>
             <div className="d-guessed">
               <span className="label">
-                Угадали: {game.guessed.length} из {Math.max(0, connected.length - (artist?.connected ? 1 : 0))}
+                {t.draw.guessed(game.guessed.length, Math.max(0, connected.length - (artist?.connected ? 1 : 0)))}
               </span>
               <span className="chips">
                 {state.players
@@ -90,7 +92,7 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
                   <li key={i} className={f.close ? 'd-close' : ''}>
                     <i className="dot" style={{ background: p?.color }} />
                     <b>{p?.name}</b>
-                    <span className="d-feed-text">{f.close ? 'почти!' : f.text}</span>
+                    <span className="d-feed-text">{f.close ? t.draw.closeFeed : f.text}</span>
                   </li>
                 );
               })}
@@ -103,18 +105,18 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
         <div className="d-stage">
           <DrawingBoard strokes={game.strokes} />
           <div className="d-side">
-            <span className="label">Это было</span>
+            <span className="label">{t.draw.itWas}</span>
             <div key={game.index} className="d-word">
               {game.reveal.word}
             </div>
             {artist ? (
               <div className="d-artist">
-                <span className="label">Художник</span>
+                <span className="label">{t.draw.artist}</span>
                 <Chip player={artist} extra={game.reveal.artistPoints > 0 ? `+${game.reveal.artistPoints}` : undefined} />
               </div>
             ) : null}
             {game.reveal.guessers.length === 0 ? (
-              <p className="f-lead f-nobody">Никто не угадал</p>
+              <p className="f-lead f-nobody">{t.draw.nobodyGuessed}</p>
             ) : (
               <ul className="d-feed d-gains">
                 {game.reveal.guessers.map((g, i) => {
@@ -137,16 +139,16 @@ export function DrawHost({ state, game }: { state: HostState; game: DrawHostView
         <>
           {game.noDrawings ? null : <Confetti colors={state.players.map((p) => p.color)} />}
           {game.noDrawings ? (
-            <h1 className="q-text">Никто ничего не нарисовал — в другой раз!</h1>
+            <h1 className="q-text">{t.draw.noDrawings}</h1>
           ) : (
             <h1 className="q-text bounce-in">
-              {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
+              {t.common.winners(winners.map((w) => w.name))}
             </h1>
           )}
           <Standings rows={game.standings} records={recordIds} />
           <div className="final-actions">
             <button className="btn btn-big" onClick={() => void toLobby()}>
-              Вернуться в лобби
+              {t.common.toLobby}
             </button>
             {error ? <p className="hint">{error}</p> : null}
           </div>

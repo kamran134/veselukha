@@ -2,14 +2,17 @@ import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { MAX_PLAYERS, NAME_MAX, type PlayerState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRoomConnection } from '../hooks';
+import { chooseLang, t as dict, useT } from '../i18n';
+import { LangSwitch } from '../LangSwitch';
 import { leaveRoom, request, switchRoom } from '../socket';
 import { LAST_CODE_KEY, normCode, playerTokenKey } from '../storage';
-import { Chip, Reconnecting, playersWord } from '../ui';
+import { Chip, Reconnecting } from '../ui';
 import { DrawPlayer } from './DrawPlayer';
 import { FunnyPlayer } from './FunnyPlayer';
 import { QuizPlayer } from './QuizPlayer';
 
 export function PlayerApp() {
+  const t = useT();
   const [booting, setBooting] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState(() => normCode(new URLSearchParams(location.search).get('code') ?? ''));
@@ -36,7 +39,7 @@ export function PlayerApp() {
           localStorage.removeItem(playerTokenKey(candidate));
           stateCode.current = null;
           setState(null);
-          setError('Комната закрыта или вы из неё вышли. Войдите заново.');
+          setError(dict().player.roomGone);
         } else setError(errorText(r.error));
       }
     } finally {
@@ -54,7 +57,7 @@ export function PlayerApp() {
     setState(null);
     setCode('');
     setName((n) => n || lastName.current);
-    setError('Игра обновилась. Введите новый код с экрана.');
+    setError(dict().player.updated);
     leaveRoom(); // the server is about to drop this connection; come back without a room
   };
 
@@ -80,13 +83,14 @@ export function PlayerApp() {
 
   let body;
   if (state) body = <Room state={state} />;
-  else if (booting && connected) body = <div className="center"><div className="spinner" /><p>Подключаемся…</p></div>;
+  else if (booting && connected) body = <div className="center"><div className="spinner" /><p>{t.connection.connecting}</p></div>;
   else
     body = (
       <form className="landing" onSubmit={(e) => void join(e)}>
-        <h1 className="logo">Веселуха</h1>
+        <LangSwitch onPick={chooseLang} />
+        <h1 className="logo">{t.brand}</h1>
         <label className="field">
-          <span>Код комнаты</span>
+          <span>{t.player.code}</span>
           <input
             className="input code-input"
             value={code}
@@ -100,23 +104,23 @@ export function PlayerApp() {
           />
         </label>
         <label className="field">
-          <span>Ваше имя</span>
+          <span>{t.player.name}</span>
           <input
             className="input"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={NAME_MAX}
             autoComplete="off"
-            placeholder="Например, Саша"
+            placeholder={t.player.namePlaceholder}
           />
         </label>
         {error ? <p className="error">{error}</p> : null}
         <button className="btn btn-big" disabled={busy || code.trim().length < 4 || name.trim().length < 1}>
-          Войти
+          {t.player.join}
         </button>
-        <p className="or">или</p>
+        <p className="or">{t.player.or}</p>
         <a className="btn btn-alt" href="/host">
-          Создать комнату
+          {t.player.create}
         </a>
       </form>
     );
@@ -130,6 +134,7 @@ export function PlayerApp() {
 }
 
 function Room({ state }: { state: PlayerState }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const connectedCount = state.players.filter((p) => p.connected).length;
 
@@ -143,9 +148,9 @@ function Room({ state }: { state: PlayerState }) {
       <header className="me-bar">
         <span className="me-dot" style={{ background: state.you.color }} />
         <strong>{state.you.name}</strong>
-        <span className="muted">комната {state.code}</span>
+        <span className="muted">{t.player.room(state.code)}</span>
       </header>
-      {state.paused ? <p className="notice">Экран потерял связь. Игра на паузе, подождите немного…</p> : null}
+      {state.paused ? <p className="notice">{t.player.paused}</p> : null}
       {state.game?.game === 'quiz' ? (
         <QuizPlayer state={state} game={state.game} />
       ) : state.game?.game === 'funny' ? (
@@ -154,9 +159,9 @@ function Room({ state }: { state: PlayerState }) {
         <DrawPlayer state={state} game={state.game} />
       ) : (
         <div className="lobby-phone">
-          <h2>Ждём начала</h2>
+          <h2>{t.player.waitingStart}</h2>
           <p className="label">
-            Игроки: {state.players.length} из {MAX_PLAYERS}
+            {t.common.players(state.players.length, MAX_PLAYERS)}
           </p>
           <div className="chips">
             {state.players.map((p) => (
@@ -165,17 +170,17 @@ function Room({ state }: { state: PlayerState }) {
           </div>
           {state.you.vip ? (
             <div className="vip-box">
-              <p>Вы VIP — можете запустить игру.</p>
+              <p>{t.player.vip}</p>
               {state.games.map((g) => (
                 <div key={g.id} className="vip-game">
                   <button className="btn btn-big" disabled={!g.canStart} onClick={() => void start(g.id)}>
                     {g.title}
-                    {g.enabled ? '' : ' — скоро'}
+                    {g.enabled ? '' : ` — ${t.common.soon}`}
                   </button>
                   <p className="hint">{g.description}</p>
                   {g.enabled && connectedCount < g.minPlayers ? (
                     <p className="hint need">
-                      Нужно минимум {g.minPlayers} {playersWord(g.minPlayers)}
+                      {t.common.needPlayers(g.minPlayers)}
                     </p>
                   ) : null}
                 </div>
@@ -183,7 +188,7 @@ function Room({ state }: { state: PlayerState }) {
               {error ? <p className="error">{error}</p> : null}
             </div>
           ) : (
-            <p className="hint">Игру запустит VIP или экран. Смотрите на большой экран!</p>
+            <p className="hint">{t.player.notVip}</p>
           )}
         </div>
       )}

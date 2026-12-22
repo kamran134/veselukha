@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FunnyHostView, HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRemaining } from '../hooks';
+import { useT } from '../i18n';
 import { request } from '../socket';
 import { Chip, TimerBar } from '../ui';
 import { Confetti } from './Confetti';
@@ -9,6 +10,7 @@ import { useRecordBadges } from './records';
 import { Standings } from './Standings';
 
 export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostView }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const recordIds = useRecordBadges('funny', game.standings, game.phase === 'final');
   const { fraction, ms } = useRemaining(game, false);
@@ -30,9 +32,9 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
       {game.phase !== 'final' ? (
         <header className="q-head">
           <span className="pill">
-            Раунд {game.index} из {game.total}
+            {t.common.round(game.index, game.total)}
           </span>
-          {game.doubled ? <span className="pill pill-alt">Последний раунд: очки ×2</span> : null}
+          {game.doubled ? <span className="pill pill-alt">{t.common.lastRound}</span> : null}
           {timed ? (
             <span key={urgent ? secs : 'calm'} className={`seconds${urgent ? ' urgent' : ''}`}>
               {secs}
@@ -46,10 +48,10 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
 
       {game.phase === 'write' ? (
         <>
-          <p className="f-lead">Пишите ответы на телефонах!</p>
+          <p className="f-lead">{t.funny.writeOnPhones}</p>
           <div className="answered">
             <span className="label">
-              Ответили: {game.submitted.length} из {connected.length}
+              {t.common.answered(game.submitted.length, connected.length)}
             </span>
             <span className="chips">
               {state.players
@@ -66,10 +68,10 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
         <>
           <div className="f-vote-info">
             <span className="label">
-              Голосуйте на телефонах: {game.votesAllowed === 2 ? 'два голоса' : 'один голос'}, за свой ответ нельзя
+              {t.funny.voteOnPhones(game.votesAllowed)}
             </span>
             <span className="label">
-              Проголосовали: {game.voted.length} из {connected.length}
+              {t.funny.voted(game.voted.length, connected.length)}
             </span>
           </div>
           <div className="f-cards">
@@ -91,7 +93,7 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
 
       {game.phase === 'reveal' && game.reveal ? (
         game.reveal.nobody ? (
-          <p className="f-lead f-nobody">Никто ничего не придумал</p>
+          <p className="f-lead f-nobody">{t.funny.nobody}</p>
         ) : (
           <div className="f-rows">
             {game.reveal.answers.map((a, i) => {
@@ -105,7 +107,7 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
                     {a.text}
                   </span>
                   <span className="f-who">
-                    {author ? <Chip player={{ name: author.name, color: author.color }} extra="автор" /> : null}
+                    {author ? <Chip player={{ name: author.name, color: author.color }} extra={t.funny.author} /> : null}
                     {a.voterIds.map((id) => {
                       const p = byId.get(id);
                       return p ? <Chip key={id} player={{ name: p.name, color: p.color }} /> : null;
@@ -120,7 +122,7 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
 
       {game.phase === 'scoreboard' ? (
         <>
-          <h1 className="q-text">Таблица очков</h1>
+          <h1 className="q-text">{t.common.scoreboard}</h1>
           <Standings rows={game.standings} />
         </>
       ) : null}
@@ -129,12 +131,12 @@ export function FunnyHost({ state, game }: { state: HostState; game: FunnyHostVi
         <>
           <Confetti colors={state.players.map((p) => p.color)} />
           <h1 className="q-text bounce-in">
-            {winners.length > 1 ? 'Победители' : 'Победитель'}: {winners.map((w) => w.name).join(', ')}
+            {t.common.winners(winners.map((w) => w.name))}
           </h1>
           <Standings rows={game.standings} records={recordIds} />
           <div className="final-actions">
             <button className="btn btn-big" onClick={() => void toLobby()}>
-              Вернуться в лобби
+              {t.common.toLobby}
             </button>
             {error ? <p className="hint">{error}</p> : null}
           </div>

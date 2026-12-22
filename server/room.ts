@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { DEFAULT_LANG, THEME_NAMES, foldName, type Lang } from '../shared/i18n';
 import {
   DEFAULT_BACKGROUND,
   MAX_PLAYERS,
@@ -18,6 +19,7 @@ import {
 import { CUSTOM_MIN_ONLY, combineContent, parseCustom, tooFewMessage, type CustomItems } from './customContent';
 import { findGame, listGames } from './games/registry';
 import { computeStandings } from './games/shared';
+import { SERVER_TEXT } from './texts';
 import type { GameSummary } from './history';
 import type { Cancel, Game, GameOptions, InputResult, Schedule } from './games/types';
 
@@ -61,7 +63,7 @@ export interface RoomDeps {
   schedule: Schedule;
   timing: RoomTiming;
   /** Read every time a game starts, so edits made in the admin page apply to the next game. */
-  gameOptions(): GameOptions;
+  gameOptions(lang: Lang): GameOptions;
   /** Uploaded background images (ids are `img:<id>`); built-in themes are added by the room. */
   backgrounds?(): BackgroundInfo[];
   baseUrl(): string;
@@ -117,6 +119,7 @@ export class Room {
     readonly code: string,
     readonly hostToken: string,
     private readonly deps: RoomDeps,
+    private lang: Lang = DEFAULT_LANG,
   ) {}
 
   // ---- Lookup ----
@@ -138,8 +141,8 @@ export class Room {
   join(name: string): Result<{ player: PlayerRec }> {
     if (this.game) return { ok: false, error: 'game_started' };
     if (this.players.length >= MAX_PLAYERS) return { ok: false, error: 'room_full' };
-    const lower = name.toLowerCase();
-    if (this.players.some((p) => p.name.toLowerCase() === lower)) return { ok: false, error: 'name_taken' };
+    const key = foldName(name);
+    if (this.players.some((p) => foldName(p.name) === key)) return { ok: false, error: 'name_taken' };
     const taken = new Set(this.players.map((p) => p.color));
     const player: PlayerRec = {
       id: crypto.randomUUID(),
@@ -344,7 +347,7 @@ export class Room {
 
   /** The permanent lists as they are right now, plus or replaced by what the host entered for this room. */
   private optionsWithOwnContent(): GameOptions {
-    const base = this.deps.gameOptions();
+    const base = this.deps.gameOptions(this.lang);
     const { quiz, funny, draw } = this.own;
     return {
       quiz: quiz ? { ...base.quiz, questions: combineContent('quiz', base.quiz.questions, quiz.items, quiz.mode) } : base.quiz,
@@ -353,7 +356,20 @@ export class Room {
     };
   }
 
-  // ---- Room content and background ----
+  // ---- Room language, content and background ----
+
+  /** Switches the room to another language. The host's own content is kept. Host only, lobby only. */
+  setLang(by: Requester, lang: Lang): Result {
+    if (by.role !== 'host') return { ok: false, error: 'not_allowed' };
+    if (this.game) return { ok: false, error: 'game_started' };
+    this.lang = lang;
+    if (this.own.quiz) {
+      const category = SERVER_TEXT[lang].ownCategory;
+      this.own.quiz.items = this.own.quiz.items.map((q) => ({ ...q, category }));
+    }
+    this.broadcast();
+    return { ok: true };
+  }
 
   /** Sets (or, with empty text, clears) the host's own content for one game. Host only, lobby only. */
   setCustom(by: Requester, data: { game: CustomGame; mode: CustomMode; text: string }): Ack<{ count: number }> {
@@ -364,10 +380,10 @@ export class Room {
       this.broadcast();
       return { ok: true, count: 0 };
     }
-    const parsed = parseCustom(data.game, data.text);
+    const parsed = parseCustom(data.game, data.text, this.lang);
     if (!parsed.ok) return { ok: false, error: 'invalid_custom', issues: parsed.issues };
     if (data.mode === 'only' && parsed.items.length < CUSTOM_MIN_ONLY[data.game]) {
-      return { ok: false, error: 'custom_too_few', message: tooFewMessage(data.game) };
+      return { ok: false, error: 'custom_too_few', message: tooFewMessage(data.game, this.lang) };
     }
     (this.own as Record<CustomGame, OwnContent | null>)[data.game] = { mode: data.mode, text: data.text, items: parsed.items };
     this.broadcast();
@@ -375,7 +391,7 @@ export class Room {
   }
 
   private allBackgrounds(): BackgroundInfo[] {
-    return [...THEMES.map((t) => ({ id: t.id, name: t.name, url: null })), ...(this.deps.backgrounds?.() ?? [])];
+    return [...THEMES.map((t) => ({ id: t.id, name: THEME_NAMES[this.lang][t.id] ?? t.id, url: null })), ...(this.deps.backgrounds?.() ?? [])];
   }
 
   setBackground(by: Requester, id: string): Result {
@@ -433,12 +449,13 @@ export class Room {
 
   private gameListings(canControl: boolean): GameListing[] {
     const open = canControl && !this.game && !this.isPaused();
-    return listGames().map((g) => ({ ...g, canStart: open && g.enabled && this.connectedCount() >= g.minPlayers }));
+    return listGames(this.lang).map((g) => ({ ...g, canStart: open && g.enabled && this.connectedCount() >= g.minPlayers }));
   }
 
   private base(canControl: boolean) {
     return {
       code: this.code,
+      lang: this.lang,
       paused: this.isPaused(),
       screen: this.game ? ('game' as const) : ('lobby' as const),
       players: this.publicPlayers(),
@@ -450,7 +467,7 @@ export class Room {
     return {
       role: 'host',
       ...this.base(true),
-      joinUrl: `${this.deps.baseUrl()}/?code=${this.code}`,
+      joinUrl: `${this.deps.baseUrl()}/?code=${this.code}${this.lang === DEFAULT_LANG ? '' : `&lang=${this.lang}`}`,
       game: this.game?.hostView() ?? null,
       custom: {
         quiz: this.customView('quiz'),

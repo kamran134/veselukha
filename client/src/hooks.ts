@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RoomClosed, RoomState } from '../../shared/protocol';
+import { setLang } from './i18n';
 import { socket } from './socket';
 
 /**
@@ -30,7 +31,10 @@ export function useRoomConnection<S extends RoomState>(onConnect: () => void, on
       setConnected(false);
       if (reason === 'io server disconnect') setClosedByServer(true);
     };
-    const onS = (s: S) => setState(s);
+    const onS = (s: S) => {
+      setLang(s.lang ?? 'ru');
+      setState(s);
+    };
     const onError = () => setConnected(false);
     const onClosedRoom = (notice: RoomClosed) => {
       leaving.current = true;

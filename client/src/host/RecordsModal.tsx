@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RecordsResponse } from '../../../shared/protocol';
+import { useT } from '../i18n';
 import { fetchRecords, formatDate, type RecordGame } from './records';
 
-const COLUMNS: { id: RecordGame; title: string }[] = [
-  { id: 'quiz', title: 'Викторина' },
-  { id: 'funny', title: 'Смешные ответы' },
-  { id: 'draw', title: 'Рисовалка' },
-];
+const COLUMNS: RecordGame[] = ['quiz', 'funny', 'draw'];
 
 /** Top 10 of all time for every game. Opened from the lobby. */
 export function RecordsModal({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(document.activeElement);
   const [data, setData] = useState<RecordsResponse | null | undefined>(undefined);
@@ -36,23 +34,23 @@ export function RecordsModal({ onClose }: { onClose: () => void }) {
     <div className="overlay settings-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="records-title" tabIndex={-1} ref={dialog} onKeyDown={onKeyDown}>
         <header className="modal-head">
-          <h2 id="records-title">Рекорды</h2>
+          <h2 id="records-title">{t.records.title}</h2>
           <button type="button" className="btn btn-small" onClick={onClose}>
-            Закрыть
+            {t.common.close}
           </button>
         </header>
-        {data === undefined ? <p className="muted">Загрузка…</p> : null}
-        {data === null ? <p className="error">Не удалось загрузить рекорды.</p> : null}
-        {data && !data.enabled ? <p className="muted">История игр не ведётся</p> : null}
+        {data === undefined ? <p className="muted">{t.common.loading}</p> : null}
+        {data === null ? <p className="error">{t.records.failed}</p> : null}
+        {data && !data.enabled ? <p className="muted">{t.records.disabled}</p> : null}
         {data?.enabled ? (
           <div className="records-cols">
-            {COLUMNS.map((c) => {
-              const top = data.games[c.id].top;
+            {COLUMNS.map((id) => {
+              const top = data.games[id].top;
               return (
-                <section key={c.id} className="modal-col">
-                  <h3>{c.title}</h3>
+                <section key={id} className="modal-col">
+                  <h3>{t.games[id]}</h3>
                   {top.length === 0 ? (
-                    <p className="muted">Пока нет рекордов — сыграйте!</p>
+                    <p className="muted">{t.records.empty}</p>
                   ) : (
                     <ol className="records">
                       {top.map((e, i) => (

@@ -18,11 +18,18 @@ import type { Game, GameContext, InputResult } from './types';
 
 // ---- Matching ----
 
-/** Lower case, ё -> е, everything except letters and digits dropped. */
+/** Azerbaijani letters as people type them without the right keyboard; `w` is the usual chat spelling of `ş`. */
+const PLAIN_LETTERS: Record<string, string> = { ё: 'е', ə: 'e', ı: 'i', ğ: 'g', ş: 's', ç: 'c', ö: 'o', ü: 'u', w: 's' };
+
+/**
+ * Lower case, letters folded to their plain form, everything except letters and digits dropped. The same for
+ * every language. `İ` lower-cases to `i` plus a combining dot, which the last step removes.
+ */
 export function normalizeGuess(s: string): string {
   return s
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/ё/g, 'е')
+    .replace(/[ёəığşçöüw]/g, (ch) => PLAIN_LETTERS[ch] as string)
     .replace(/[^\p{L}\p{N}]/gu, '');
 }
 

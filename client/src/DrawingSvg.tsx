@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { DRAW_COLORS, DRAW_WIDTHS, type DrawStroke } from '../../shared/protocol';
+import { useT } from './i18n';
 
 function StrokeShape({ stroke }: { stroke: DrawStroke }) {
   const color = DRAW_COLORS[stroke.c] ?? DRAW_COLORS[0];
@@ -26,8 +27,9 @@ export const DrawingSvg = memo(function DrawingSvg({ strokes, live }: { strokes:
 
 /** A read-only drawing board. */
 export function DrawingBoard({ strokes }: { strokes: DrawStroke[] }) {
+  const t = useT();
   return (
-    <svg className="d-board" viewBox="0 0 1000 1000" role="img" aria-label="Рисунок">
+    <svg className="d-board" viewBox="0 0 1000 1000" role="img" aria-label={t.common.drawing}>
       <DrawingSvg strokes={strokes} />
     </svg>
   );

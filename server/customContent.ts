@@ -1,7 +1,9 @@
+import { DEFAULT_LANG, type Lang } from '../shared/i18n';
 import type { CustomGame, CustomIssue, CustomMode } from '../shared/protocol';
 import { normalizeGuess, type DrawWord } from './games/draw';
 import type { Prompt } from './games/funny';
 import type { Question } from './games/quiz';
+import { SERVER_TEXT, type ServerText } from './texts';
 
 /** Limits of the text a host may enter for one game. */
 export const CUSTOM_MAX_LINES = 200;
@@ -27,55 +29,55 @@ const WORD_RE = /^\p{L}(?:[\p{L} -]*\p{L})?$/u;
 const issue = (line: number, message: string): CustomIssue => ({ line, message });
 
 /** Splits into numbered, trimmed lines and drops blank lines and `#` comments. */
-function contentLines(text: string): { lines: { n: number; text: string }[]; issues: CustomIssue[] } {
+function contentLines(text: string, t: ServerText): { lines: { n: number; text: string }[]; issues: CustomIssue[] } {
   const issues: CustomIssue[] = [];
   const lines: { n: number; text: string }[] = [];
   let nonEmpty = 0;
   text.split('\n').forEach((raw, i) => {
-    const t = raw.replace(/\r$/, '').trim();
-    if (!t) return;
+    const line = raw.normalize('NFC').replace(/\r$/, '').trim();
+    if (!line) return;
     nonEmpty++;
     if (nonEmpty > CUSTOM_MAX_LINES) {
-      if (nonEmpty === CUSTOM_MAX_LINES + 1) issues.push(issue(i + 1, `Слишком много строк: не больше ${CUSTOM_MAX_LINES}.`));
+      if (nonEmpty === CUSTOM_MAX_LINES + 1) issues.push(issue(i + 1, t.tooManyLines(CUSTOM_MAX_LINES)));
       return;
     }
-    if (t.startsWith('#')) return;
-    if (Array.from(t).length > CUSTOM_MAX_LINE) {
-      issues.push(issue(i + 1, `Строка длиннее ${CUSTOM_MAX_LINE} символов.`));
+    if (line.startsWith('#')) return;
+    if (Array.from(line).length > CUSTOM_MAX_LINE) {
+      issues.push(issue(i + 1, t.lineTooLong(CUSTOM_MAX_LINE)));
       return;
     }
-    if (CONTROL.test(t)) {
-      issues.push(issue(i + 1, 'В строке есть недопустимые символы.'));
+    if (CONTROL.test(line)) {
+      issues.push(issue(i + 1, t.badCharacters));
       return;
     }
-    lines.push({ n: i + 1, text: t });
+    lines.push({ n: i + 1, text: line });
   });
   return { lines, issues };
 }
 
-function parseQuiz(lines: { n: number; text: string }[], issues: CustomIssue[]): Question[] {
+function parseQuiz(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): Question[] {
   const items: Question[] = [];
   const seen = new Set<string>();
   for (const { n, text } of lines) {
     const parts = text.split('|').map((s) => s.trim());
     if (parts.length !== 5 || parts.some((p) => !p)) {
-      issues.push(issue(n, 'Нужен формат: Вопрос | правильный ответ | неверный | неверный | неверный.'));
+      issues.push(issue(n, t.quizFormat));
       continue;
     }
     const [question, ...options] = parts as [string, string, string, string, string];
     if (new Set(options.map((o) => o.toLowerCase())).size !== 4) {
-      issues.push(issue(n, 'Варианты ответа не должны повторяться.'));
+      issues.push(issue(n, t.repeatedOptions));
       continue;
     }
     const key = question.toLowerCase();
     if (seen.has(key)) {
-      issues.push(issue(n, 'Такой вопрос уже есть выше.'));
+      issues.push(issue(n, t.repeatedQuestion));
       continue;
     }
     seen.add(key);
     items.push({
       id: `r-quiz-${n}`,
-      category: 'Своё',
+      category: t.ownCategory,
       question,
       options: options as Question['options'],
       correctIndex: 0,
@@ -84,13 +86,13 @@ function parseQuiz(lines: { n: number; text: string }[], issues: CustomIssue[]):
   return items;
 }
 
-function parseFunny(lines: { n: number; text: string }[], issues: CustomIssue[]): Prompt[] {
+function parseFunny(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): Prompt[] {
   const items: Prompt[] = [];
   const seen = new Set<string>();
   for (const { n, text } of lines) {
     const key = text.toLowerCase();
     if (seen.has(key)) {
-      issues.push(issue(n, 'Такое задание уже есть выше.'));
+      issues.push(issue(n, t.repeatedPrompt));
       continue;
     }
     seen.add(key);
@@ -99,26 +101,24 @@ function parseFunny(lines: { n: number; text: string }[], issues: CustomIssue[])
   return items;
 }
 
-function parseDraw(lines: { n: number; text: string }[], issues: CustomIssue[]): DrawWord[] {
+function parseDraw(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): DrawWord[] {
   const items: DrawWord[] = [];
   const seen = new Set<string>();
   for (const { n, text } of lines) {
     const parts = text.split(',').map((s) => s.trim());
     const bad = parts.find((p) => !p || Array.from(p).length > DRAW_WORD_MAX || !WORD_RE.test(p));
     if (bad !== undefined) {
-      issues.push(
-        issue(n, `Слово — от 1 до ${DRAW_WORD_MAX} символов, только буквы, пробелы и дефисы. Формат: слово или слово, синоним, синоним.`),
-      );
+      issues.push(issue(n, t.wordFormat(DRAW_WORD_MAX)));
       continue;
     }
     const [word, ...aliases] = parts as [string, ...string[]];
     if (aliases.length > DRAW_ALIASES_MAX) {
-      issues.push(issue(n, `Синонимов не больше ${DRAW_ALIASES_MAX}.`));
+      issues.push(issue(n, t.tooManyAliases(DRAW_ALIASES_MAX)));
       continue;
     }
     const key = normalizeGuess(word);
     if (!key || seen.has(key)) {
-      issues.push(issue(n, key ? 'Такое слово уже есть выше.' : 'В слове нет букв.'));
+      issues.push(issue(n, key ? t.repeatedWord : t.noLetters));
       continue;
     }
     seen.add(key);
@@ -129,18 +129,17 @@ function parseDraw(lines: { n: number; text: string }[], issues: CustomIssue[]):
 }
 
 /** Parses the text of one game, one item per line. Nothing is returned unless every line is valid. */
-export function parseCustom<G extends CustomGame>(game: G, text: string): ParseResult<G> {
-  const { lines, issues } = contentLines(text);
-  const items = (game === 'quiz' ? parseQuiz(lines, issues) : game === 'funny' ? parseFunny(lines, issues) : parseDraw(lines, issues)) as CustomItems[G];
+export function parseCustom<G extends CustomGame>(game: G, text: string, lang: Lang = DEFAULT_LANG): ParseResult<G> {
+  const t = SERVER_TEXT[lang];
+  const { lines, issues } = contentLines(text, t);
+  const items = (game === 'quiz' ? parseQuiz(lines, issues, t) : game === 'funny' ? parseFunny(lines, issues, t) : parseDraw(lines, issues, t)) as CustomItems[G];
   if (issues.length) return { ok: false, issues: issues.sort((a, b) => a.line - b.line) };
   return { ok: true, items };
 }
 
 /** Message for the "only mine" mode with too few items. */
-export function tooFewMessage(game: CustomGame): string {
-  const min = CUSTOM_MIN_ONLY[game];
-  const what = game === 'quiz' ? 'вопросов' : game === 'funny' ? 'заданий' : 'слов';
-  return `Для режима «Только свои» нужно минимум ${min} ${what}.`;
+export function tooFewMessage(game: CustomGame, lang: Lang = DEFAULT_LANG): string {
+  return SERVER_TEXT[lang].tooFew(game, CUSTOM_MIN_ONLY[game]);
 }
 
 function textKey(game: CustomGame, item: Question | Prompt | DrawWord): string {

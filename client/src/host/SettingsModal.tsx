@@ -1,31 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CustomGame, CustomIssue, CustomMode, HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
+import { useT } from '../i18n';
 import { request } from '../socket';
 
-const GAMES: { id: CustomGame; title: string; format: string; example: string; unit: string }[] = [
-  {
-    id: 'quiz',
-    title: 'Викторина',
-    format: 'Одна строка — один вопрос: вопрос | правильный ответ | неверный | неверный | неверный. Варианты на экране перемешаются.',
-    example: 'Столица Франции? | Париж | Лион | Марсель | Ницца',
-    unit: 'вопросов',
-  },
-  {
-    id: 'funny',
-    title: 'Смешные ответы',
-    format: 'Одна строка — одно задание, на которое игроки придумывают ответы.',
-    example: 'Худший подарок на день рождения',
-    unit: 'заданий',
-  },
-  {
-    id: 'draw',
-    title: 'Рисовалка',
-    format: 'Одна строка — одно слово. После запятой можно добавить синонимы, которые тоже засчитаются: слово, синоним, синоним.',
-    example: 'жираф, длинношей',
-    unit: 'слов',
-  },
-];
+const GAMES: CustomGame[] = ['quiz', 'funny', 'draw'];
 
 const MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20 };
 
@@ -38,6 +17,7 @@ type Notice = { kind: 'ok' | 'error'; text: string; issues?: CustomIssue[] };
 
 /** Host settings: background of the shared screen and the room's own questions. Opened from the lobby. */
 export function SettingsModal({ state, onClose }: { state: HostState; onClose: () => void }) {
+  const t = useT();
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(document.activeElement);
   // Drafts start from what the room already has; later state updates must not overwrite what is being typed.
@@ -84,7 +64,7 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
     setBgError(r.ok ? null : errorText(r.error));
   };
 
-  const meta = GAMES.find((g) => g.id === game)!;
+  const meta = t.settings.games[game];
   const draft = drafts[game];
   const saved = state.custom[game];
   const lines = draft.text.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
@@ -96,7 +76,7 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
     const r = await request<{ count: number }>('host:setCustom', { game, mode: draft.mode, text });
     setBusy(false);
     if (r.ok) {
-      setNote({ kind: 'ok', text: r.count === 0 ? 'Свои записи убраны.' : `Сохранено: ${r.count} ${meta.unit}.` });
+      setNote({ kind: 'ok', text: r.count === 0 ? t.settings.cleared : meta.saved(r.count) });
       return true;
     }
     const issues = 'issues' in r ? r.issues : undefined;
@@ -115,16 +95,16 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
     <div className="overlay settings-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabIndex={-1} ref={dialog} onKeyDown={onKeyDown}>
         <header className="modal-head">
-          <h2 id="settings-title">Настройки</h2>
+          <h2 id="settings-title">{t.settings.title}</h2>
           <button type="button" className="btn btn-small" onClick={onClose}>
-            Закрыть
+            {t.common.close}
           </button>
         </header>
 
         <div className="modal-body">
           <section className="modal-col">
-            <h3>Фон</h3>
-            <div className="bg-grid" role="group" aria-label="Фон экрана">
+            <h3>{t.settings.background}</h3>
+            <div className="bg-grid" role="group" aria-label={t.settings.backgroundLabel}>
               {state.backgrounds.map((b) => (
                 <button
                   key={b.id}
@@ -143,30 +123,30 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
             </div>
             {bgError ? <p className="error">{bgError}</p> : null}
             {state.backgrounds.every((b) => b.url === null) ? (
-              <p className="muted small">Свои картинки загружаются на странице /admin.</p>
+              <p className="muted small">{t.settings.uploadHint}</p>
             ) : null}
           </section>
 
           <section className="modal-col">
-            <h3>Свои вопросы</h3>
+            <h3>{t.settings.ownTitle}</h3>
             <div className="tabs" role="tablist">
-              {GAMES.map((g) => (
+              {GAMES.map((id) => (
                 <button
-                  key={g.id}
+                  key={id}
                   type="button"
                   role="tab"
-                  aria-selected={g.id === game}
-                  className={`tab${g.id === game ? ' on' : ''}`}
-                  onClick={() => setGame(g.id)}
+                  aria-selected={id === game}
+                  className={`tab${id === game ? ' on' : ''}`}
+                  onClick={() => setGame(id)}
                 >
-                  {g.title}
-                  {state.custom[g.id] ? ` · ${state.custom[g.id]!.count}` : ''}
+                  {t.games[id]}
+                  {state.custom[id] ? ` · ${state.custom[id]!.count}` : ''}
                 </button>
               ))}
             </div>
             <p className="small">{meta.format}</p>
             <p className="small muted">
-              Пример: <code>{meta.example}</code>. Строки с «#» в начале пропускаются.
+              {t.settings.example} <code>{meta.example}</code>. {t.settings.commentHint}
             </p>
             <textarea
               className="input custom-text"
@@ -174,27 +154,27 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
               value={draft.text}
               maxLength={60000}
               spellCheck={false}
-              aria-label={`Свои записи: ${meta.title}`}
+              aria-label={t.settings.ownLabel(t.games[game])}
               placeholder={meta.example}
               onChange={(e) => setDraft({ text: e.target.value })}
             />
-            <div className="mode" role="radiogroup" aria-label="Режим">
+            <div className="mode" role="radiogroup" aria-label={t.settings.mode}>
               <label>
-                <input type="radio" name={`mode-${game}`} checked={draft.mode === 'only'} onChange={() => setDraft({ mode: 'only' })} /> Только свои
-                <span className="muted small"> (минимум {MIN_ONLY[game]})</span>
+                <input type="radio" name={`mode-${game}`} checked={draft.mode === 'only'} onChange={() => setDraft({ mode: 'only' })} /> {t.settings.only}
+                <span className="muted small"> {t.settings.min(MIN_ONLY[game])}</span>
               </label>
               <label>
-                <input type="radio" name={`mode-${game}`} checked={draft.mode === 'mix'} onChange={() => setDraft({ mode: 'mix' })} /> Вместе со стандартными
+                <input type="radio" name={`mode-${game}`} checked={draft.mode === 'mix'} onChange={() => setDraft({ mode: 'mix' })} /> {t.settings.mix}
               </label>
             </div>
             <div className="modal-actions">
               <button type="button" className="btn btn-alt btn-small" disabled={busy} onClick={() => void save(draft.text)}>
-                Сохранить
+                {t.settings.save}
               </button>
               <button type="button" className="btn btn-small" disabled={busy || (!saved && !draft.text)} onClick={() => void clear()}>
-                Очистить
+                {t.settings.clear}
               </button>
-              <span className="muted small">Строк в тексте: {lines}</span>
+              <span className="muted small">{t.settings.lines(lines)}</span>
             </div>
             {note ? (
               <div className={note.kind === 'ok' ? 'note-ok' : 'error'} role={note.kind === 'ok' ? 'status' : 'alert'}>
@@ -203,16 +183,16 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
                   <ul className="issues">
                     {note.issues.slice(0, 8).map((i) => (
                       <li key={`${i.line}-${i.message}`}>
-                        Строка {i.line}: {i.message}
+                        {t.settings.line(i.line, i.message)}
                       </li>
                     ))}
-                    {note.issues.length > 8 ? <li>…и ещё {note.issues.length - 8}</li> : null}
+                    {note.issues.length > 8 ? <li>{t.settings.more(note.issues.length - 8)}</li> : null}
                   </ul>
                 ) : null}
               </div>
             ) : saved ? (
               <p className="muted small">
-                Сейчас в комнате: {saved.count} {meta.unit}, {saved.mode === 'mix' ? 'вместе со стандартными' : 'только свои'}.
+                {meta.now(saved.count, saved.mode === 'mix')}
               </p>
             ) : null}
           </section>

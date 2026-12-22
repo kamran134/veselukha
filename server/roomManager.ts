@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import type { Lang } from '../shared/i18n';
 import { CODE_ALPHABET, CODE_GROUPS, CODE_LENGTH } from '../shared/protocol';
 import { Room, type RoomDeps } from './room';
 
@@ -28,8 +29,8 @@ export class RoomManager {
     }
   }
 
-  create(): Room {
-    const room = new Room(this.newCode(), crypto.randomBytes(24).toString('base64url'), this.makeDeps((c) => this.delete(c)));
+  create(lang?: Lang): Room {
+    const room = new Room(this.newCode(), crypto.randomBytes(24).toString('base64url'), this.makeDeps((c) => this.delete(c)), lang);
     this.rooms.set(room.code, room);
     return room;
   }

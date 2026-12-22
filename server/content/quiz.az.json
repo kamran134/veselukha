@@ -1,0 +1,1131 @@
+[
+  {
+    "id": "azq001",
+    "category": "Coğrafiya",
+    "question": "Azərbaycanın ən yüksək zirvəsi hansıdır?",
+    "options": [
+      "Bazardüzü",
+      "Şahdağ",
+      "Tufandağ",
+      "Babadağ"
+    ],
+    "correctIndex": 0,
+    "fact": "Bazardüzünün hündürlüyü 4466 metrdir."
+  },
+  {
+    "id": "azq002",
+    "category": "Coğrafiya",
+    "question": "Cənubi Qafqazın ən uzun çayı hansıdır?",
+    "options": [
+      "Araz",
+      "Kür",
+      "Samur",
+      "Tərtər"
+    ],
+    "correctIndex": 1,
+    "fact": "Kür Türkiyədən başlayır, Gürcüstandan keçib Xəzərə tökülür."
+  },
+  {
+    "id": "azq003",
+    "category": "Coğrafiya",
+    "question": "Göygöl nəyin nəticəsində yaranıb?",
+    "options": [
+      "Vulkan püskürməsinin",
+      "Meteorit düşməsinin",
+      "Zəlzələnin",
+      "Bənd tikilməsinin"
+    ],
+    "correctIndex": 2,
+    "fact": "1139-cu il zəlzələsində Kəpəz dağının bir hissəsi uçub çayın qabağını kəsib."
+  },
+  {
+    "id": "azq004",
+    "category": "Coğrafiya",
+    "question": "Hansı vulkanların sayına görə Azərbaycan dünyada birincidir?",
+    "options": [
+      "Sualtı lava vulkanları",
+      "Buz vulkanları",
+      "Qalxanvari vulkanlar",
+      "Palçıq vulkanları"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq005",
+    "category": "Coğrafiya",
+    "question": "Bakı hansı yarımadada yerləşir?",
+    "options": [
+      "Abşeron",
+      "Krım",
+      "Balkan",
+      "Kamçatka"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq006",
+    "category": "Coğrafiya",
+    "question": "Xəzər dənizinin sahilində neçə ölkə var?",
+    "options": [
+      "3",
+      "5",
+      "4",
+      "6"
+    ],
+    "correctIndex": 1,
+    "fact": "Azərbaycan, Rusiya, Qazaxıstan, Türkmənistan və İran."
+  },
+  {
+    "id": "azq007",
+    "category": "Coğrafiya",
+    "question": "Dünyanın sahəsinə görə ən böyük gölü hansıdır?",
+    "options": [
+      "Baykal",
+      "Viktoriya",
+      "Xəzər",
+      "Van gölü"
+    ],
+    "correctIndex": 2,
+    "fact": "Xəzərə dəniz deyirik, amma okeana çıxışı yoxdur."
+  },
+  {
+    "id": "azq008",
+    "category": "Coğrafiya",
+    "question": "Azərbaycanın Türkiyə ilə sərhədi hansı ərazidədir?",
+    "options": [
+      "Lənkəran",
+      "Qazax",
+      "Zəngilan",
+      "Naxçıvan"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq009",
+    "category": "Coğrafiya",
+    "question": "Türkiyənin paytaxtı hansı şəhərdir?",
+    "options": [
+      "Ankara",
+      "İstanbul",
+      "İzmir",
+      "Antalya"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq010",
+    "category": "Coğrafiya",
+    "question": "Avstraliyanın paytaxtı hansı şəhərdir?",
+    "options": [
+      "Sidney",
+      "Kanberra",
+      "Melburn",
+      "Brisben"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq011",
+    "category": "Coğrafiya",
+    "question": "Kanadanın paytaxtı hansı şəhərdir?",
+    "options": [
+      "Toronto",
+      "Monreal",
+      "Ottava",
+      "Vankuver"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq012",
+    "category": "Coğrafiya",
+    "question": "Hansı şəhər iki qitədə yerləşir?",
+    "options": [
+      "Afina",
+      "Roma",
+      "Tehran",
+      "İstanbul"
+    ],
+    "correctIndex": 3,
+    "fact": "Boğaziçi İstanbulu Avropa və Asiya hissələrinə bölür."
+  },
+  {
+    "id": "azq013",
+    "category": "Coğrafiya",
+    "question": "Ən böyük okean hansıdır?",
+    "options": [
+      "Sakit okean",
+      "Atlantik okeanı",
+      "Hind okeanı",
+      "Şimal Buzlu okeanı"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq014",
+    "category": "Coğrafiya",
+    "question": "Qədim Maçu-Pikçu şəhəri hansı ölkədədir?",
+    "options": [
+      "Meksika",
+      "Peru",
+      "Çili",
+      "Kolumbiya"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq015",
+    "category": "Coğrafiya",
+    "question": "Dəniz səviyyəsindən ən yüksək dağ hansıdır?",
+    "options": [
+      "Kilimancaro",
+      "Monblan",
+      "Everest",
+      "Elbrus"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq016",
+    "category": "Coğrafiya",
+    "question": "Neft Daşları harada yerləşir?",
+    "options": [
+      "Qobustanda",
+      "Gəncədə",
+      "Mingəçevir su anbarında",
+      "Xəzər dənizində"
+    ],
+    "correctIndex": 3,
+    "fact": "Bu, dənizin ortasında, dirəklər üzərində qurulmuş qəsəbədir."
+  },
+  {
+    "id": "azq017",
+    "category": "Azərbaycan",
+    "question": "Azərbaycan bayrağındakı ulduzun neçə guşəsi var?",
+    "options": [
+      "8",
+      "5",
+      "6",
+      "7"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq018",
+    "category": "Azərbaycan",
+    "question": "Azərbaycan bayrağında ən yuxarıdakı zolaq hansı rəngdədir?",
+    "options": [
+      "Qırmızı",
+      "Mavi",
+      "Yaşıl",
+      "Ağ"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq019",
+    "category": "Azərbaycan",
+    "question": "Azərbaycan Xalq Cümhuriyyəti neçənci ildə elan olunub?",
+    "options": [
+      "1905",
+      "1920",
+      "1918",
+      "1991"
+    ],
+    "correctIndex": 2,
+    "fact": "28 May 1918-ci il."
+  },
+  {
+    "id": "azq020",
+    "category": "Azərbaycan",
+    "question": "Bakı metrosu neçənci ildə açılıb?",
+    "options": [
+      "1947",
+      "1957",
+      "1985",
+      "1967"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq021",
+    "category": "Azərbaycan",
+    "question": "Alov qüllələri neçə binadan ibarətdir?",
+    "options": [
+      "3",
+      "2",
+      "4",
+      "5"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq022",
+    "category": "Azərbaycan",
+    "question": "Bakıdakı Heydər Əliyev Mərkəzinin memarı kimdir?",
+    "options": [
+      "Norman Foster",
+      "Zaha Hadid",
+      "Frenk Geri",
+      "Renzo Piano"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq023",
+    "category": "Azərbaycan",
+    "question": "Müasir Azərbaycan əlifbasında neçə hərf var?",
+    "options": [
+      "26",
+      "29",
+      "32",
+      "33"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq024",
+    "category": "Azərbaycan",
+    "question": "Azərbaycan manatının beynəlxalq kodu hansıdır?",
+    "options": [
+      "MAN",
+      "AZR",
+      "MNT",
+      "AZN"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq025",
+    "category": "Azərbaycan",
+    "question": "Azərbaycanda təcili tibbi yardımın nömrəsi hansıdır?",
+    "options": [
+      "103",
+      "101",
+      "102",
+      "104"
+    ],
+    "correctIndex": 0,
+    "fact": "101 yanğınsöndürənlər, 102 polis, 104 qaz xidmətidir."
+  },
+  {
+    "id": "azq026",
+    "category": "Azərbaycan",
+    "question": "Nömrə nişanında 10 seriyası hansı şəhərindir?",
+    "options": [
+      "Gəncə",
+      "Bakı",
+      "Sumqayıt",
+      "Şəki"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq027",
+    "category": "Azərbaycan",
+    "question": "Novruzda səmənini adətən hansı taxıldan cücərdirlər?",
+    "options": [
+      "Düyü",
+      "Qarğıdalı",
+      "Buğda",
+      "Noxud"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq028",
+    "category": "Azərbaycan",
+    "question": "Novruza qədər neçə çərşənbə qeyd olunur?",
+    "options": [
+      "3",
+      "5",
+      "7",
+      "4"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq029",
+    "category": "Azərbaycan",
+    "question": "Novruz tamaşalarında Kosanın yoldaşı kimdir?",
+    "options": [
+      "Keçəl",
+      "Koroğlu",
+      "Cırtdan",
+      "Məlikməmməd"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq030",
+    "category": "Azərbaycan",
+    "question": "Hansı at cinsi Azərbaycanın milli sərvəti sayılır?",
+    "options": [
+      "Ərəb atı",
+      "Qarabağ atı",
+      "Axal-Təkə atı",
+      "Şetland ponisi"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq031",
+    "category": "Azərbaycan",
+    "question": "1846-cı ildə Bakıda, Bibiheybətdə nə qazılıb?",
+    "options": [
+      "Metro tuneli",
+      "Su kanalı",
+      "Neft quyusu",
+      "Duz mədəni"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq032",
+    "category": "Azərbaycan",
+    "question": "Nobel qardaşları Bakıda hansı işlə məşğul olublar?",
+    "options": [
+      "Xalça",
+      "İpək",
+      "Balıqçılıq",
+      "Neft"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq033",
+    "category": "Azərbaycan",
+    "question": "Hansı milli park ceyranları ilə tanınır?",
+    "options": [
+      "Şirvan Milli Parkı",
+      "Hirkan Milli Parkı",
+      "Göygöl Milli Parkı",
+      "Şahdağ Milli Parkı"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq034",
+    "category": "Mədəniyyət",
+    "question": "«Leyli və Məcnun» operasını kim bəstələyib?",
+    "options": [
+      "Qara Qarayev",
+      "Üzeyir Hacıbəyli",
+      "Fikrət Əmirov",
+      "Arif Məlikov"
+    ],
+    "correctIndex": 1,
+    "fact": "İlk tamaşa 1908-ci ildə Bakıda olub."
+  },
+  {
+    "id": "azq035",
+    "category": "Mədəniyyət",
+    "question": "«Yeddi gözəl» baletinin musiqisini kim yazıb?",
+    "options": [
+      "Üzeyir Hacıbəyli",
+      "Tofiq Quliyev",
+      "Qara Qarayev",
+      "Vaqif Mustafazadə"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq036",
+    "category": "Mədəniyyət",
+    "question": "Beş poemadan ibarət «Xəmsə»nin müəllifi kimdir?",
+    "options": [
+      "Məhəmməd Füzuli",
+      "İmadəddin Nəsimi",
+      "Molla Pənah Vaqif",
+      "Nizami Gəncəvi"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq037",
+    "category": "Mədəniyyət",
+    "question": "«Arşın mal alan»da baş qəhrəmanın adı nədir?",
+    "options": [
+      "Əsgər",
+      "Məcnun",
+      "Sərvər",
+      "Qədir"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq038",
+    "category": "Mədəniyyət",
+    "question": "«O olmasın, bu olsun»da Gülnazla evlənmək istəyən tacir kimdir?",
+    "options": [
+      "Hacı Qara",
+      "Məşədi İbad",
+      "Soltan bəy",
+      "Süleyman"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq039",
+    "category": "Mədəniyyət",
+    "question": "«Dəli Kür» romanını kim yazıb?",
+    "options": [
+      "Mirzə İbrahimov",
+      "Anar",
+      "İsmayıl Şıxlı",
+      "Səməd Vurğun"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq040",
+    "category": "Mədəniyyət",
+    "question": "«Kitabi-Dədə Qorqud»un Drezden nüsxəsində neçə boy var?",
+    "options": [
+      "7",
+      "10",
+      "24",
+      "12"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq041",
+    "category": "Mədəniyyət",
+    "question": "Muğam üçlüyündə tar və qavalla yanaşı hansı alət çalınır?",
+    "options": [
+      "Kamança",
+      "Zurna",
+      "Saz",
+      "Balaban"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq042",
+    "category": "Mədəniyyət",
+    "question": "Aşıqlar adətən hansı alətdə çalıb oxuyur?",
+    "options": [
+      "Tar",
+      "Saz",
+      "Ud",
+      "Qanun"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq043",
+    "category": "Mədəniyyət",
+    "question": "Tıq-tıq xanım nağılda kimə ərə gedir?",
+    "options": [
+      "Pişiyə",
+      "Xoruza",
+      "Siçana",
+      "Tülküyə"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq044",
+    "category": "Mədəniyyət",
+    "question": "Nağılda Cırtdan kimi aldadır?",
+    "options": [
+      "Əjdahanı",
+      "Padşahı",
+      "Ayını",
+      "Divi"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq045",
+    "category": "Mədəniyyət",
+    "question": "«Mona Liza» əsərini kim çəkib?",
+    "options": [
+      "Leonardo da Vinçi",
+      "Mikelancelo",
+      "Rafael",
+      "Van Qoq"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq046",
+    "category": "Kino və şou",
+    "question": "1945-ci il «Arşın mal alan» filmində Əsgəri kim oynayıb?",
+    "options": [
+      "Bülbül",
+      "Rəşid Behbudov",
+      "Müslüm Maqomayev",
+      "Lütfəli Abdullayev"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq047",
+    "category": "Kino və şou",
+    "question": "«Qaynana» filmində Cənnət xalanı kim oynayıb?",
+    "options": [
+      "Leyla Bədirbəyli",
+      "Hökümə Qurbanova",
+      "Nəsibə Zeynalova",
+      "Amaliya Pənahova"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq048",
+    "category": "Kino və şou",
+    "question": "«Nəsimi» filmində baş rolu kim oynayıb?",
+    "options": [
+      "Həsən Məmmədov",
+      "Şahmar Ələkbərov",
+      "Yaşar Nuri",
+      "Rasim Balayev"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq049",
+    "category": "Kino və şou",
+    "question": "Azərbaycan «Eurovision»da neçənci ildə qalib gəlib?",
+    "options": [
+      "2011",
+      "2008",
+      "2009",
+      "2013"
+    ],
+    "correctIndex": 0,
+    "fact": "Eldar Qasımov və Nigar Camal, «Running Scared» mahnısı."
+  },
+  {
+    "id": "azq050",
+    "category": "Kino və şou",
+    "question": "2012-ci ildə «Eurovision» Bakıda harada keçirilib?",
+    "options": [
+      "Yaşıl Teatr",
+      "Bakı Kristal Zalı",
+      "Heydər Əliyev Sarayı",
+      "Bakı İdman Sarayı"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq051",
+    "category": "Kino və şou",
+    "question": "Ceyms Kemeronun «Titanik» filmi neçənci ildə çıxıb?",
+    "options": [
+      "1990",
+      "1994",
+      "1997",
+      "2001"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq052",
+    "category": "Kino və şou",
+    "question": "Kapitan Cek Sperrounu hansı aktyor oynayıb?",
+    "options": [
+      "Bred Pitt",
+      "Tom Kruz",
+      "Orlando Blum",
+      "Conni Depp"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq053",
+    "category": "Kino və şou",
+    "question": "«Ratatuy» cizgi filmində hadisələr hansı şəhərdə baş verir?",
+    "options": [
+      "Parisdə",
+      "Romada",
+      "Londonda",
+      "Nyu-Yorkda"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq054",
+    "category": "İdman",
+    "question": "«Qarabağ» UEFA Çempionlar Liqasının qrup mərhələsinə ilk dəfə hansı mövsümdə çıxıb?",
+    "options": [
+      "2010/11",
+      "2017/18",
+      "2014/15",
+      "2020/21"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq055",
+    "category": "İdman",
+    "question": "2019-cu ildə şahmat üzrə Dünya Kubokunu kim qazanıb?",
+    "options": [
+      "Şəhriyar Məmmədyarov",
+      "Vüqar Həşimov",
+      "Teymur Rəcəbov",
+      "Maqnus Karlsen"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq056",
+    "category": "İdman",
+    "question": "1966-cı il dünya çempionatının finalında iştirak edən azərbaycanlı yan hakim kimdir?",
+    "options": [
+      "Anatoli Banişevski",
+      "Ələkbər Məmmədov",
+      "Qurban Qurbanov",
+      "Tofiq Bəhramov"
+    ],
+    "correctIndex": 3,
+    "fact": "Bakıdakı respublika stadionu onun adını daşıyır."
+  },
+  {
+    "id": "azq057",
+    "category": "İdman",
+    "question": "İlk Avropa Oyunları 2015-ci ildə hansı şəhərdə keçirilib?",
+    "options": [
+      "Bakı",
+      "Minsk",
+      "Krakov",
+      "İstanbul"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq058",
+    "category": "İdman",
+    "question": "Bakıda doğulmuş dünya şahmat çempionu kimdir?",
+    "options": [
+      "Anatoli Karpov",
+      "Harri Kasparov",
+      "Mixail Tal",
+      "Boris Spasski"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq059",
+    "category": "İdman",
+    "question": "Bakı küçələrində hansı yarış keçirilir?",
+    "options": [
+      "NASCAR",
+      "MotoGP",
+      "Formula 1",
+      "Dakar rallisi"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq060",
+    "category": "İdman",
+    "question": "Futbolda bir komandadan meydanda eyni anda neçə oyunçu olur?",
+    "options": [
+      "9",
+      "10",
+      "12",
+      "11"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq061",
+    "category": "İdman",
+    "question": "Şahmat taxtasında neçə xana var?",
+    "options": [
+      "64",
+      "48",
+      "81",
+      "100"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq062",
+    "category": "İdman",
+    "question": "Sumo güləşi hansı ölkədə yaranıb?",
+    "options": [
+      "Çin",
+      "Yaponiya",
+      "Koreya",
+      "Monqolustan"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq063",
+    "category": "Mətbəx",
+    "question": "Göyçayda hansı meyvənin festivalı keçirilir?",
+    "options": [
+      "Alma",
+      "Üzüm",
+      "Nar",
+      "Heyva"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq064",
+    "category": "Mətbəx",
+    "question": "Ləvəngi ən çox hansı bölgənin yeməyi kimi tanınır?",
+    "options": [
+      "Şəki",
+      "Naxçıvan",
+      "Qazax",
+      "Lənkəran"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq065",
+    "category": "Mətbəx",
+    "question": "Mütəkkəsi ilə məşhur olan şəhər hansıdır?",
+    "options": [
+      "Şamaxı",
+      "Lənkəran",
+      "Mingəçevir",
+      "Astara"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq066",
+    "category": "Mətbəx",
+    "question": "Dovğa əsasən nədən bişirilir?",
+    "options": [
+      "Pomidordan",
+      "Qatıqdan",
+      "Balqabaqdan",
+      "Mərcidən"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq067",
+    "category": "Mətbəx",
+    "question": "Şəkərburanın üstünə naxışı nə ilə vururlar?",
+    "options": [
+      "Çəngəllə",
+      "Qaşıqla",
+      "Maqqaşla",
+      "Sürtgəclə"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq068",
+    "category": "Mətbəx",
+    "question": "Piti ənənəvi olaraq nədə bişirilir?",
+    "options": [
+      "Sacda",
+      "Tavada",
+      "Samovarda",
+      "Saxsı qabda"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq069",
+    "category": "Mətbəx",
+    "question": "Dünyanın ən bahalı ədviyyatı hansı sayılır?",
+    "options": [
+      "Zəfəran",
+      "Darçın",
+      "Hil",
+      "Zəncəfil"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq070",
+    "category": "Mətbəx",
+    "question": "Kişmiş hansı meyvədən hazırlanır?",
+    "options": [
+      "Ərikdən",
+      "Üzümdən",
+      "Gavalıdan",
+      "Tutdan"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq071",
+    "category": "Mətbəx",
+    "question": "Tiramisu hansı ölkənin şirniyyatıdır?",
+    "options": [
+      "Fransa",
+      "İspaniya",
+      "İtaliya",
+      "Yunanıstan"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq072",
+    "category": "Mətbəx",
+    "question": "Quakamolenin əsas tərkibi nədir?",
+    "options": [
+      "Kivi",
+      "Xiyar",
+      "Yaşıl alma",
+      "Avokado"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq073",
+    "category": "Elm və təbiət",
+    "question": "Günəş sistemində neçə planet var?",
+    "options": [
+      "8",
+      "7",
+      "9",
+      "10"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq074",
+    "category": "Elm və təbiət",
+    "question": "Hansı planetə Qırmızı planet deyirlər?",
+    "options": [
+      "Venera",
+      "Mars",
+      "Yupiter",
+      "Saturn"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq075",
+    "category": "Elm və təbiət",
+    "question": "Günəş sisteminin ən böyük planeti hansıdır?",
+    "options": [
+      "Saturn",
+      "Neptun",
+      "Yupiter",
+      "Yer"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq076",
+    "category": "Elm və təbiət",
+    "question": "Qızılın kimyəvi işarəsi hansıdır?",
+    "options": [
+      "Ag",
+      "Qz",
+      "Fe",
+      "Au"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq077",
+    "category": "Elm və təbiət",
+    "question": "Otaq temperaturunda maye olan metal hansıdır?",
+    "options": [
+      "Civə",
+      "Qalay",
+      "Gümüş",
+      "Alüminium"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq078",
+    "category": "Elm və təbiət",
+    "question": "Ən bərk təbii mineral hansıdır?",
+    "options": [
+      "Kvars",
+      "Almaz",
+      "Yaqut",
+      "Mərmər"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq079",
+    "category": "Elm və təbiət",
+    "question": "Böyük insanın bədənində neçə sümük var?",
+    "options": [
+      "106",
+      "186",
+      "206",
+      "306"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq080",
+    "category": "Elm və təbiət",
+    "question": "Günəş işığı ilə dəridə hansı vitamin yaranır?",
+    "options": [
+      "A vitamini",
+      "B12 vitamini",
+      "C vitamini",
+      "D vitamini"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq081",
+    "category": "Elm və təbiət",
+    "question": "Səkkizayağın neçə ürəyi var?",
+    "options": [
+      "3",
+      "1",
+      "2",
+      "8"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq082",
+    "category": "Elm və təbiət",
+    "question": "Hörümçəyin neçə ayağı var?",
+    "options": [
+      "6",
+      "8",
+      "10",
+      "12"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq083",
+    "category": "Elm və təbiət",
+    "question": "Quruda ən sürətli heyvan hansıdır?",
+    "options": [
+      "Şir",
+      "At",
+      "Hepard",
+      "Ceyran"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq084",
+    "category": "Elm və təbiət",
+    "question": "Uça bilən məməli hansıdır?",
+    "options": [
+      "Dələ",
+      "Pinqvin",
+      "Dəvəquşu",
+      "Yarasa"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq085",
+    "category": "Elm və təbiət",
+    "question": "Oduncağı suda batan, Lənkəran meşələrində bitən ağac hansıdır?",
+    "options": [
+      "Dəmirağac",
+      "Şam",
+      "Qovaq",
+      "Söyüd"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq086",
+    "category": "Elm və təbiət",
+    "question": "Qeyri-səlis məntiq nəzəriyyəsini kim yaradıb?",
+    "options": [
+      "Yusif Məmmədəliyev",
+      "Lütfi Zadə",
+      "Alan Türinq",
+      "Nils Bor"
+    ],
+    "correctIndex": 1,
+    "fact": "Lütfi Zadə 1921-ci ildə Bakıda doğulub."
+  },
+  {
+    "id": "azq087",
+    "category": "Elm və təbiət",
+    "question": "Bakıda doğulmuş Nobel mükafatlı fizik kimdir?",
+    "options": [
+      "Albert Eynşteyn",
+      "Enriko Fermi",
+      "Lev Landau",
+      "Pyotr Kapitsa"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq088",
+    "category": "Texnologiya və tarix",
+    "question": "Bir baytda neçə bit var?",
+    "options": [
+      "4",
+      "10",
+      "16",
+      "8"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq089",
+    "category": "Texnologiya və tarix",
+    "question": "QR kod hansı ölkədə yaradılıb?",
+    "options": [
+      "Yaponiya",
+      "ABŞ",
+      "Çin",
+      "Almaniya"
+    ],
+    "correctIndex": 0
+  },
+  {
+    "id": "azq090",
+    "category": "Texnologiya və tarix",
+    "question": "Hansı proqramlaşdırma dili britaniyalı komediya qrupunun şərəfinə adlandırılıb?",
+    "options": [
+      "Java",
+      "Python",
+      "Ruby",
+      "Swift"
+    ],
+    "correctIndex": 1
+  },
+  {
+    "id": "azq091",
+    "category": "Texnologiya və tarix",
+    "question": "Pol Allenlə birlikdə Microsoft-u kim qurub?",
+    "options": [
+      "Stiv Cobs",
+      "İlon Mask",
+      "Bill Qeyts",
+      "Mark Zukerberq"
+    ],
+    "correctIndex": 2
+  },
+  {
+    "id": "azq092",
+    "category": "Texnologiya və tarix",
+    "question": "İnsan Aya ilk dəfə neçənci ildə ayaq basıb?",
+    "options": [
+      "1959",
+      "1961",
+      "1975",
+      "1969"
+    ],
+    "correctIndex": 3
+  },
+  {
+    "id": "azq093",
+    "category": "Texnologiya və tarix",
+    "question": "Kosmosa uçan ilk insan kimdir?",
+    "options": [
+      "Yuri Qaqarin",
+      "Nil Armstronq",
+      "Valentina Tereşkova",
+      "Aleksey Leonov"
+    ],
+    "correctIndex": 0
+  }
+]

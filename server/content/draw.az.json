@@ -1,0 +1,776 @@
+[
+ {
+  "id": "azd001",
+  "word": "pişik",
+  "aliases": [
+   "pişik balası"
+  ]
+ },
+ {
+  "id": "azd002",
+  "word": "çətir"
+ },
+ {
+  "id": "azd003",
+  "word": "pinqvin"
+ },
+ {
+  "id": "azd004",
+  "word": "raket",
+  "aliases": [
+   "kosmik gəmi"
+  ]
+ },
+ {
+  "id": "azd005",
+  "word": "çaydan",
+  "aliases": [
+   "çaynik"
+  ]
+ },
+ {
+  "id": "azd006",
+  "word": "samovar"
+ },
+ {
+  "id": "azd007",
+  "word": "armudu stəkan",
+  "aliases": [
+   "stəkan",
+   "armudu"
+  ]
+ },
+ {
+  "id": "azd008",
+  "word": "xalça",
+  "aliases": [
+   "kilim"
+  ]
+ },
+ {
+  "id": "azd009",
+  "word": "Qız qalası"
+ },
+ {
+  "id": "azd010",
+  "word": "Alov qüllələri"
+ },
+ {
+  "id": "azd011",
+  "word": "neft buruğu",
+  "aliases": [
+   "buruq",
+   "neft quyusu"
+  ]
+ },
+ {
+  "id": "azd012",
+  "word": "palçıq vulkanı"
+ },
+ {
+  "id": "azd013",
+  "word": "vulkan"
+ },
+ {
+  "id": "azd014",
+  "word": "nar"
+ },
+ {
+  "id": "azd015",
+  "word": "səməni"
+ },
+ {
+  "id": "azd016",
+  "word": "şəkərbura"
+ },
+ {
+  "id": "azd017",
+  "word": "paxlava"
+ },
+ {
+  "id": "azd018",
+  "word": "tonqal",
+  "aliases": [
+   "ocaq"
+  ]
+ },
+ {
+  "id": "azd019",
+  "word": "plov",
+  "aliases": [
+   "aş"
+  ]
+ },
+ {
+  "id": "azd020",
+  "word": "dolma"
+ },
+ {
+  "id": "azd021",
+  "word": "kabab",
+  "aliases": [
+   "şişlik",
+   "şaşlık"
+  ]
+ },
+ {
+  "id": "azd022",
+  "word": "qutab"
+ },
+ {
+  "id": "azd023",
+  "word": "çörək",
+  "aliases": [
+   "təndir çörəyi",
+   "lavaş"
+  ]
+ },
+ {
+  "id": "azd024",
+  "word": "papaq"
+ },
+ {
+  "id": "azd025",
+  "word": "nərd",
+  "aliases": [
+   "zər"
+  ]
+ },
+ {
+  "id": "azd026",
+  "word": "domino"
+ },
+ {
+  "id": "azd027",
+  "word": "tar"
+ },
+ {
+  "id": "azd028",
+  "word": "qaval",
+  "aliases": [
+   "dəf"
+  ]
+ },
+ {
+  "id": "azd029",
+  "word": "saqqal"
+ },
+ {
+  "id": "azd030",
+  "word": "bığ"
+ },
+ {
+  "id": "azd031",
+  "word": "dinozavr"
+ },
+ {
+  "id": "azd032",
+  "word": "dondurma"
+ },
+ {
+  "id": "azd033",
+  "word": "velosiped"
+ },
+ {
+  "id": "azd034",
+  "word": "səkkizayaq",
+  "aliases": [
+   "ahtapot"
+  ]
+ },
+ {
+  "id": "azd035",
+  "word": "su pərisi",
+  "aliases": [
+   "rusalka"
+  ]
+ },
+ {
+  "id": "azd036",
+  "word": "qar adamı"
+ },
+ {
+  "id": "azd037",
+  "word": "təkbuynuz at",
+  "aliases": [
+   "təkbuynuz",
+   "unikorn"
+  ]
+ },
+ {
+  "id": "azd038",
+  "word": "televizor"
+ },
+ {
+  "id": "azd039",
+  "word": "zürafə"
+ },
+ {
+  "id": "azd040",
+  "word": "kaktus"
+ },
+ {
+  "id": "azd041",
+  "word": "svetofor",
+  "aliases": [
+   "işıqfor"
+  ]
+ },
+ {
+  "id": "azd042",
+  "word": "robot"
+ },
+ {
+  "id": "azd043",
+  "word": "gitara"
+ },
+ {
+  "id": "azd044",
+  "word": "qala",
+  "aliases": [
+   "qəsr"
+  ]
+ },
+ {
+  "id": "azd045",
+  "word": "ilbiz"
+ },
+ {
+  "id": "azd046",
+  "word": "kenquru"
+ },
+ {
+  "id": "azd047",
+  "word": "balerina",
+  "aliases": [
+   "balet"
+  ]
+ },
+ {
+  "id": "azd048",
+  "word": "köpəkbalığı",
+  "aliases": [
+   "akula"
+  ]
+ },
+ {
+  "id": "azd049",
+  "word": "sendviç",
+  "aliases": [
+   "buterbrod"
+  ]
+ },
+ {
+  "id": "azd050",
+  "word": "paraşüt",
+  "aliases": [
+   "paraşütçü"
+  ]
+ },
+ {
+  "id": "azd051",
+  "word": "pirat",
+  "aliases": [
+   "dəniz qulduru"
+  ]
+ },
+ {
+  "id": "azd052",
+  "word": "kabus",
+  "aliases": [
+   "ruh",
+   "xəyalət"
+  ]
+ },
+ {
+  "id": "azd053",
+  "word": "kirpi"
+ },
+ {
+  "id": "azd054",
+  "word": "arı"
+ },
+ {
+  "id": "azd055",
+  "word": "kəpənək"
+ },
+ {
+  "id": "azd056",
+  "word": "təlxək",
+  "aliases": [
+   "kloun"
+  ]
+ },
+ {
+  "id": "azd057",
+  "word": "təyyarə"
+ },
+ {
+  "id": "azd058",
+  "word": "helikopter",
+  "aliases": [
+   "vertolyot"
+  ]
+ },
+ {
+  "id": "azd059",
+  "word": "timsah"
+ },
+ {
+  "id": "azd060",
+  "word": "lampa",
+  "aliases": [
+   "lampoçka"
+  ]
+ },
+ {
+  "id": "azd061",
+  "word": "qulaqlıq",
+  "aliases": [
+   "nauşnik"
+  ]
+ },
+ {
+  "id": "azd062",
+  "word": "hava şarı",
+  "aliases": [
+   "şar"
+  ]
+ },
+ {
+  "id": "azd063",
+  "word": "qarpız"
+ },
+ {
+  "id": "azd064",
+  "word": "yemiş"
+ },
+ {
+  "id": "azd065",
+  "word": "dəvə"
+ },
+ {
+  "id": "azd066",
+  "word": "dəyirman",
+  "aliases": [
+   "yel dəyirmanı"
+  ]
+ },
+ {
+  "id": "azd067",
+  "word": "mayak"
+ },
+ {
+  "id": "azd068",
+  "word": "skelet"
+ },
+ {
+  "id": "azd069",
+  "word": "soyuducu",
+  "aliases": [
+   "xolodilnik"
+  ]
+ },
+ {
+  "id": "azd070",
+  "word": "mikrofon"
+ },
+ {
+  "id": "azd071",
+  "word": "tac"
+ },
+ {
+  "id": "azd072",
+  "word": "pizza",
+  "aliases": [
+   "pitsa"
+  ]
+ },
+ {
+  "id": "azd073",
+  "word": "qurbağa"
+ },
+ {
+  "id": "azd074",
+  "word": "vampir",
+  "aliases": [
+   "drakula"
+  ]
+ },
+ {
+  "id": "azd075",
+  "word": "sualtı qayıq"
+ },
+ {
+  "id": "azd076",
+  "word": "əjdaha"
+ },
+ {
+  "id": "azd077",
+  "word": "tısbağa"
+ },
+ {
+  "id": "azd078",
+  "word": "lövbər"
+ },
+ {
+  "id": "azd079",
+  "word": "göbələk"
+ },
+ {
+  "id": "azd080",
+  "word": "zəngli saat",
+  "aliases": [
+   "budilnik",
+   "saat"
+  ]
+ },
+ {
+  "id": "azd081",
+  "word": "qum saatı"
+ },
+ {
+  "id": "azd082",
+  "word": "balıqçı",
+  "aliases": [
+   "balıq tutmaq"
+  ]
+ },
+ {
+  "id": "azd083",
+  "word": "şahmat"
+ },
+ {
+  "id": "azd084",
+  "word": "labirint"
+ },
+ {
+  "id": "azd085",
+  "word": "mumiya"
+ },
+ {
+  "id": "azd086",
+  "word": "bumeranq"
+ },
+ {
+  "id": "azd087",
+  "word": "şəlalə"
+ },
+ {
+  "id": "azd088",
+  "word": "unitaz",
+  "aliases": [
+   "tualet"
+  ]
+ },
+ {
+  "id": "azd089",
+  "word": "tozsoran",
+  "aliases": [
+   "pılesos"
+  ]
+ },
+ {
+  "id": "azd090",
+  "word": "tovuz quşu",
+  "aliases": [
+   "tovuz"
+  ]
+ },
+ {
+  "id": "azd091",
+  "word": "qayçı"
+ },
+ {
+  "id": "azd092",
+  "word": "fotoaparat",
+  "aliases": [
+   "kamera"
+  ]
+ },
+ {
+  "id": "azd093",
+  "word": "skripka"
+ },
+ {
+  "id": "azd094",
+  "word": "kovboy"
+ },
+ {
+  "id": "azd095",
+  "word": "yadplanetli",
+  "aliases": [
+   "inoplanetyan"
+  ]
+ },
+ {
+  "id": "azd096",
+  "word": "samuray",
+  "aliases": [
+   "ninca"
+  ]
+ },
+ {
+  "id": "azd097",
+  "word": "ekskavator"
+ },
+ {
+  "id": "azd098",
+  "word": "skeytbord",
+  "aliases": [
+   "skeyt"
+  ]
+ },
+ {
+  "id": "azd099",
+  "word": "hamak"
+ },
+ {
+  "id": "azd100",
+  "word": "eynək",
+  "aliases": [
+   "gözlük"
+  ]
+ },
+ {
+  "id": "azd101",
+  "word": "bayquş"
+ },
+ {
+  "id": "azd102",
+  "word": "taksi"
+ },
+ {
+  "id": "azd103",
+  "word": "banan"
+ },
+ {
+  "id": "azd104",
+  "word": "qoyun",
+  "aliases": [
+   "qoç",
+   "quzu"
+  ]
+ },
+ {
+  "id": "azd105",
+  "word": "süpürgə"
+ },
+ {
+  "id": "azd106",
+  "word": "ştanq",
+  "aliases": [
+   "ştanqçı",
+   "ağırlıqqaldırma"
+  ]
+ },
+ {
+  "id": "azd107",
+  "word": "daraq"
+ },
+ {
+  "id": "azd108",
+  "word": "diş fırçası"
+ },
+ {
+  "id": "azd109",
+  "word": "ütü"
+ },
+ {
+  "id": "azd110",
+  "word": "tutuquşu"
+ },
+ {
+  "id": "azd111",
+  "word": "corab"
+ },
+ {
+  "id": "azd112",
+  "word": "yelləncək"
+ },
+ {
+  "id": "azd113",
+  "word": "yarasa"
+ },
+ {
+  "id": "azd114",
+  "word": "ulduz"
+ },
+ {
+  "id": "azd115",
+  "word": "yolka",
+  "aliases": [
+   "şam ağacı"
+  ]
+ },
+ {
+  "id": "azd116",
+  "word": "Şaxta baba",
+  "aliases": [
+   "Santa Klaus"
+  ]
+ },
+ {
+  "id": "azd117",
+  "word": "xəzinə xəritəsi",
+  "aliases": [
+   "xəritə"
+  ]
+ },
+ {
+  "id": "azd118",
+  "word": "uçan xalça"
+ },
+ {
+  "id": "azd119",
+  "word": "qızıl balıq",
+  "aliases": [
+   "balıq"
+  ]
+ },
+ {
+  "id": "azd120",
+  "word": "paltaryuyan maşın",
+  "aliases": [
+   "paltaryuyan"
+  ]
+ },
+ {
+  "id": "azd121",
+  "word": "təcili yardım"
+ },
+ {
+  "id": "azd122",
+  "word": "yanğınsöndürən"
+ },
+ {
+  "id": "azd123",
+  "word": "popkorn",
+  "aliases": [
+   "partlamış qarğıdalı"
+  ]
+ },
+ {
+  "id": "azd124",
+  "word": "qarğıdalı"
+ },
+ {
+  "id": "azd125",
+  "word": "ananas"
+ },
+ {
+  "id": "azd126",
+  "word": "kələm"
+ },
+ {
+  "id": "azd127",
+  "word": "badımcan"
+ },
+ {
+  "id": "azd128",
+  "word": "ehram",
+  "aliases": [
+   "piramida"
+  ]
+ },
+ {
+  "id": "azd129",
+  "word": "fil"
+ },
+ {
+  "id": "azd130",
+  "word": "körpü"
+ },
+ {
+  "id": "azd131",
+  "word": "durbin",
+  "aliases": [
+   "binokl"
+  ]
+ },
+ {
+  "id": "azd132",
+  "word": "göy qurşağı"
+ },
+ {
+  "id": "azd133",
+  "word": "şimşək",
+  "aliases": [
+   "ildırım"
+  ]
+ },
+ {
+  "id": "azd134",
+  "word": "çiyələk"
+ },
+ {
+  "id": "azd135",
+  "word": "dalğıc"
+ },
+ {
+  "id": "azd136",
+  "word": "tərəzi"
+ },
+ {
+  "id": "azd137",
+  "word": "qandal"
+ },
+ {
+  "id": "azd138",
+  "word": "begemot"
+ },
+ {
+  "id": "azd139",
+  "word": "hörümçək toru",
+  "aliases": [
+   "hörümçək"
+  ]
+ },
+ {
+  "id": "azd140",
+  "word": "müqəvva",
+  "aliases": [
+   "bostan müqəvvası"
+  ]
+ },
+ {
+  "id": "azd141",
+  "word": "kosmonavt",
+  "aliases": [
+   "astronavt"
+  ]
+ },
+ {
+  "id": "azd142",
+  "word": "makaron",
+  "aliases": [
+   "spagetti"
+  ]
+ },
+ {
+  "id": "azd143",
+  "word": "boksçu",
+  "aliases": [
+   "boks"
+  ]
+ },
+ {
+  "id": "azd144",
+  "word": "lift"
+ },
+ {
+  "id": "azd145",
+  "word": "metro"
+ },
+ {
+  "id": "azd146",
+  "word": "gəlin",
+  "aliases": [
+   "gəlinlik"
+  ]
+ },
+ {
+  "id": "azd147",
+  "word": "üzük"
+ }
+]
