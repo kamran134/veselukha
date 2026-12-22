@@ -7,7 +7,7 @@ export function isLang(v: unknown): v is Lang {
 }
 
 /** Every game, in the order of the lobby and the records tabs. */
-export const GAME_IDS = ['quiz', 'draw', 'funny', 'who'] as const;
+export const GAME_IDS = ['quiz', 'draw', 'funny', 'who', 'lie', 'spy'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export const GAME_TEXT: Record<Lang, Record<GameId, { title: string; description: string }>> = {
@@ -16,12 +16,16 @@ export const GAME_TEXT: Record<Lang, Record<GameId, { title: string; description
     draw: { title: 'Рисовалка', description: 'Рисуем по заданию, остальные угадывают' },
     funny: { title: 'Смешные ответы', description: 'Придумайте самый смешной ответ, а все проголосуют' },
     who: { title: 'Кто из нас?', description: 'Голосуем, про кого из компании этот вопрос' },
+    lie: { title: 'Правдоподобная ложь', description: 'Придумайте ложь и отыщите правду среди выдумок' },
+    spy: { title: 'Самозванец', description: 'Один не знает слово. Вычислите его по подсказкам' },
   },
   az: {
     quiz: { title: 'Viktorina', description: '10 sual: düzgün cavab nə qədər tez olsa, xal bir o qədər çoxdur' },
     draw: { title: 'Çək və tap', description: 'Hərə öz sözünü çəkir, qalanları tapır' },
     funny: { title: 'Gülməli cavablar', description: 'Ən gülməli cavabı fikirləşin, hamı səs verəcək' },
     who: { title: 'Hansımız?', description: 'Sual kimə aiddir? Səs verib seçirik' },
+    lie: { title: 'Ağ yalan', description: 'Yalan uydurun və uydurmaların arasından həqiqəti tapın' },
+    spy: { title: 'Casus', description: 'Bir nəfər sözü bilmir. İpuclarına görə onu tapın' },
   },
 };
 

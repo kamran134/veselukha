@@ -49,3 +49,16 @@ describe('tickSchedule', () => {
     expect(tickSchedule(500)).toEqual([]);
   });
 });
+
+describe('sounds of the written-answer and impostor games', () => {
+  const state = (game: unknown) => ({ ...base, game }) as HostState;
+  const lie = (o: object) => ({ game: 'lie', phase: 'write', index: 1, submitted: [], voted: [], ...o });
+  const spy = (o: object) => ({ game: 'spy', phase: 'clue1', index: 1, submitted: [], voted: [], ...o });
+
+  it('sounds a submission and each new phase', () => {
+    expect(detectSounds(state(lie({})), state(lie({ submitted: ['a'] })))).toEqual(['submit']);
+    expect(detectSounds(state(lie({ phase: 'vote' })), state(lie({ phase: 'reveal' })))).toEqual(['reveal']);
+    expect(detectSounds(state(spy({})), state(spy({ phase: 'clue2' })))).toEqual(['round']);
+    expect(detectSounds(state(spy({ phase: 'vote' })), state(spy({ phase: 'vote', voted: ['a'] })))).toEqual(['submit']);
+  });
+});

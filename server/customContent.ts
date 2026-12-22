@@ -1,8 +1,23 @@
 import { DEFAULT_LANG, type Lang } from '../shared/i18n';
-import { CUSTOM_MIN_ONLY, type CustomGame, type CustomIssue, type CustomMode } from '../shared/protocol';
+import {
+  CUSTOM_MIN_ONLY,
+  LIE_ANSWER_MAX,
+  LIE_DECOYS,
+  LIE_GAP,
+  SPY_CATEGORY_MAX,
+  SPY_MAX_WORDS,
+  SPY_MIN_WORDS,
+  SPY_WORD_MAX,
+  answerLength,
+  type CustomGame,
+  type CustomIssue,
+  type CustomMode,
+} from '../shared/protocol';
 import { normalizeGuess, type DrawWord } from './games/draw';
 import type { Prompt } from './games/funny';
+import { lieKey, tidyLie, type LieItem } from './games/lie';
 import type { Question } from './games/quiz';
+import type { SpyItem } from './games/spy';
 import { SERVER_TEXT, type ServerText } from './texts';
 
 /** Limits of the text a host may enter for one game. */
@@ -18,6 +33,8 @@ export interface CustomItems {
   funny: Prompt[];
   draw: DrawWord[];
   who: Prompt[];
+  lie: LieItem[];
+  spy: SpyItem[];
 }
 
 type Item<G extends CustomGame = CustomGame> = CustomItems[G][number];
@@ -130,18 +147,89 @@ function parseDraw(lines: { n: number; text: string }[], issues: CustomIssue[], 
   return items;
 }
 
-const PARSERS: { [G in CustomGame]: (lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText) => CustomItems[G] } = {
+function parseLie(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText, lang: Lang): LieItem[] {
+  const items: LieItem[] = [];
+  const seen = new Set<string>();
+  for (const { n, text } of lines) {
+    const parts = text.split('|').map((s) => s.trim());
+    const [statement = '', ...answers] = parts;
+    const tidied = answers.map((a) => tidyLie(a, lang));
+    if (parts.length !== 2 + LIE_DECOYS || statement.split(LIE_GAP).length !== 2 || tidied.some((a) => !a)) {
+      issues.push(issue(n, t.lieFormat));
+      continue;
+    }
+    if (answers.some((a) => answerLength(a) > LIE_ANSWER_MAX)) {
+      issues.push(issue(n, t.lieTooLong(LIE_ANSWER_MAX)));
+      continue;
+    }
+    if (new Set(tidied.map(lieKey)).size !== tidied.length) {
+      issues.push(issue(n, t.repeatedOptions));
+      continue;
+    }
+    const key = statement.toLowerCase();
+    if (seen.has(key)) {
+      issues.push(issue(n, t.repeatedQuestion));
+      continue;
+    }
+    seen.add(key);
+    const [answer, ...decoys] = answers as [string, ...string[]];
+    items.push({ id: `r-lie-${n}`, text: statement, answer, decoys });
+  }
+  return items;
+}
+
+function parseSpy(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): SpyItem[] {
+  const items: SpyItem[] = [];
+  const seen = new Set<string>();
+  for (const { n, text } of lines) {
+    const colon = text.indexOf(':');
+    const category = text.slice(0, Math.max(0, colon)).trim();
+    const words = text
+      .slice(colon + 1)
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const bad =
+      !category ||
+      answerLength(category) > SPY_CATEGORY_MAX ||
+      words.length < SPY_MIN_WORDS ||
+      words.length > SPY_MAX_WORDS ||
+      words.some((w) => answerLength(w) > SPY_WORD_MAX || !normalizeGuess(w));
+    if (bad) {
+      issues.push(issue(n, t.spyFormat(SPY_MIN_WORDS, SPY_MAX_WORDS, SPY_WORD_MAX)));
+      continue;
+    }
+    if (new Set(words.map(normalizeGuess)).size !== words.length) {
+      issues.push(issue(n, t.repeatedWordInLine));
+      continue;
+    }
+    const key = category.toLowerCase();
+    if (seen.has(key)) {
+      issues.push(issue(n, t.repeatedCategory));
+      continue;
+    }
+    seen.add(key);
+    items.push({ id: `r-spy-${n}`, category, words });
+  }
+  return items;
+}
+
+type Parser<G extends CustomGame> = (lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText, lang: Lang) => CustomItems[G];
+
+const PARSERS: { [G in CustomGame]: Parser<G> } = {
   quiz: parseQuiz,
   funny: parsePrompts('funny'),
   draw: parseDraw,
   who: parsePrompts('who'),
+  lie: parseLie,
+  spy: parseSpy,
 };
 
 /** Parses the text of one game, one item per line. Nothing is returned unless every line is valid. */
 export function parseCustom<G extends CustomGame>(game: G, text: string, lang: Lang = DEFAULT_LANG): ParseResult<G> {
   const t = SERVER_TEXT[lang];
   const { lines, issues } = contentLines(text, t);
-  const items = PARSERS[game](lines, issues, t) as CustomItems[G];
+  const items = PARSERS[game](lines, issues, t, lang) as CustomItems[G];
   if (issues.length) return { ok: false, issues: issues.sort((a, b) => a.line - b.line) };
   return { ok: true, items };
 }
@@ -159,6 +247,9 @@ const TEXT_KEYS: { [G in CustomGame]: (item: Item<G>) => string } = {
   funny: promptKey,
   draw: (w) => normalizeGuess(w.word),
   who: promptKey,
+  lie: (i) => i.text.trim().toLowerCase(),
+  // A room category may share its name with a permanent one: the host's words must not be lost.
+  spy: (i) => [i.category.trim().toLowerCase(), ...i.words.map(normalizeGuess)].join('|'),
 };
 
 /**

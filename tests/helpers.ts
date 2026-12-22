@@ -1,6 +1,8 @@
 import type { GameContext, GamePlayer } from '../server/games/types';
 import type { DrawOptions, DrawWord } from '../server/games/draw';
 import type { FunnyOptions, Prompt } from '../server/games/funny';
+import type { LieItem, LieOptions } from '../server/games/lie';
+import type { SpyItem, SpyOptions } from '../server/games/spy';
 import type { Question, QuizOptions } from '../server/games/quiz';
 import type { WhoOptions } from '../server/games/who';
 
@@ -80,6 +82,45 @@ export const WHO_OPTS = (prompts: Prompt[], rounds = 10): WhoOptions => ({
   scoreboardAfter: 5,
   voteMs: 20_000,
   revealMs: 7_000,
+  scoreboardMs: 5_000,
+});
+
+/** The truth of statement i is "правдивый<i>"; decoys are "выдумка<i>a|b|c". */
+export function fakeLies(n: number): LieItem[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `l${i}`,
+    text: `Утверждение ${i}: ___.`,
+    answer: `правдивый${i}`,
+    decoys: [`выдумка${i}a`, `выдумка${i}b`, `выдумка${i}c`],
+  }));
+}
+
+export const LIE_OPTS = (items: LieItem[], rounds = 3): LieOptions => ({
+  items,
+  lang: 'ru',
+  rounds,
+  writeMs: 60_000,
+  voteMs: 30_000,
+  revealMs: 14_000,
+  scoreboardMs: 5_000,
+});
+
+/** Category i has eight words "слово<i>x0".."слово<i>x7". */
+export function fakeCategories(n: number): SpyItem[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `s${i}`,
+    category: `Тема ${i}`,
+    words: Array.from({ length: 8 }, (_, k) => `слово${i}x${k}`),
+  }));
+}
+
+export const SPY_OPTS = (items: SpyItem[], rounds = 5): SpyOptions => ({
+  items,
+  rounds,
+  clueMs: 45_000,
+  voteMs: 60_000,
+  guessMs: 25_000,
+  revealMs: 10_000,
   scoreboardMs: 5_000,
 });
 

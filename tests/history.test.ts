@@ -4,7 +4,7 @@ import { PgliteDb } from '../server/db/pglite';
 import { migrate, MIGRATIONS } from '../server/db/migrate';
 import { HistoryRecorder, HistoryStore, type GameSummary } from '../server/history';
 import { DEFAULT_ROOM_TIMING, Room } from '../server/room';
-import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, rightIndex, seeded } from './helpers';
+import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, rightIndex, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories } from './helpers';
 
 async function freshDb() {
   const db = new PgliteDb();
@@ -132,7 +132,7 @@ describe('Room reports finished games', () => {
       random: seeded(3),
       schedule: clock.schedule,
       timing: DEFAULT_ROOM_TIMING,
-      gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), 3), funny: FUNNY_OPTS(fakePrompts(12), 3), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)) }),
+      gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), 3), funny: FUNNY_OPTS(fakePrompts(12), 3), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)) }),
       baseUrl: () => 'http://x',
       onGameFinished: (s) => reports.push(s),
       onExpire: () => {},

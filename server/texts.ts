@@ -16,11 +16,16 @@ export interface ServerText {
   tooManyAliases(max: number): string;
   repeatedWord: string;
   noLetters: string;
+  lieFormat: string;
+  lieTooLong(max: number): string;
+  spyFormat(min: number, max: number, word: number): string;
+  repeatedWordInLine: string;
+  repeatedCategory: string;
   tooFew(game: CustomGame, min: number): string;
 }
 
-const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов', who: 'вопросов' };
-const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz', who: 'sual' };
+const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов', who: 'вопросов', lie: 'вопросов', spy: 'категорий' };
+const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz', who: 'sual', lie: 'sual', spy: 'kateqoriya' };
 
 export const SERVER_TEXT: Record<Lang, ServerText> = {
   ru: {
@@ -36,6 +41,11 @@ export const SERVER_TEXT: Record<Lang, ServerText> = {
     tooManyAliases: (max) => `Синонимов не больше ${max}.`,
     repeatedWord: 'Такое слово уже есть выше.',
     noLetters: 'В слове нет букв.',
+    lieFormat: 'Нужен формат: Утверждение с пропуском ___ | правда | ложь | ложь | ложь.',
+    lieTooLong: (max) => `Ответ не длиннее ${max} символов.`,
+    spyFormat: (min, max, word) => `Нужен формат: категория: слово, слово, … — от ${min} до ${max} слов, каждое не длиннее ${word} символов.`,
+    repeatedWordInLine: 'Слова в строке не должны повторяться.',
+    repeatedCategory: 'Такая категория уже есть выше.',
     tooFew: (game, min) => `Для режима «Только свои» нужно минимум ${min} ${RU_NOUN[game]}.`,
   },
   az: {
@@ -51,6 +61,11 @@ export const SERVER_TEXT: Record<Lang, ServerText> = {
     tooManyAliases: (max) => `Sinonimlər ən çoxu ${max} ola bilər.`,
     repeatedWord: 'Bu söz yuxarıda artıq var.',
     noLetters: 'Sözdə hərf yoxdur.',
+    lieFormat: 'Format belə olmalıdır: ___ boşluğu olan cümlə | həqiqət | yalan | yalan | yalan.',
+    lieTooLong: (max) => `Cavab ən çoxu ${max} simvol ola bilər.`,
+    spyFormat: (min, max, word) => `Format belə olmalıdır: kateqoriya: söz, söz, … — ${min}-${max} söz, hər biri ən çoxu ${word} simvol.`,
+    repeatedWordInLine: 'Sətirdəki sözlər təkrarlanmamalıdır.',
+    repeatedCategory: 'Bu kateqoriya yuxarıda artıq var.',
     tooFew: (game, min) => `«Yalnız özünküləriniz» rejimi üçün ən azı ${min} ${AZ_NOUN[game]} lazımdır.`,
   },
 };

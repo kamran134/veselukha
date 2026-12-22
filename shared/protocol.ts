@@ -44,6 +44,9 @@ export const ERROR_CODES = [
   'bad_input',
   'own_answer',
   'too_many_votes',
+  'is_truth',
+  'clue_is_word',
+  'not_yourself',
   'drawing_too_big',
   'too_fast',
   'rate_limited',
@@ -95,14 +98,14 @@ export const gameInputSchema = z.object({ payload: z.unknown() });
 // ---- Room content and background (host only) ----
 
 /** Games with an editable content list; the game id is also the name of the list. */
-export const CONTENT_KINDS = ['quiz', 'funny', 'draw', 'who'] as const;
+export const CONTENT_KINDS = ['quiz', 'funny', 'draw', 'who', 'lie', 'spy'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 /** Smallest saved set in the admin page, so a game always has enough material. */
-export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20, who: 10 };
+export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20, who: 10, lie: 5, spy: 5 };
 export const CUSTOM_GAMES = CONTENT_KINDS;
 export type CustomGame = ContentKind;
 /** Smallest number of room items for the "only mine" mode. */
-export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20, who: 5 };
+export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20, who: 5, lie: 3, spy: 3 };
 export const CUSTOM_MODES = ['only', 'mix'] as const;
 export type CustomMode = (typeof CUSTOM_MODES)[number];
 export const CUSTOM_TEXT_MAX = 60_000;
@@ -137,25 +140,48 @@ export function answerLength(s: string): number {
   return Array.from(s).length;
 }
 
+/** One line typed by a player: trimmed, collapsed whitespace, 1-`max` characters, no control characters. */
+const playerText = (max: number) =>
+  z
+    .string()
+    .max(2000)
+    .transform(normalizeAnswerText)
+    .pipe(
+      z
+        .string()
+        .refine((s) => answerLength(s) >= 1 && answerLength(s) <= max)
+        // eslint-disable-next-line no-control-regex
+        .refine((s) => !/[\u0000-\u001f\u007f-\u009f]/.test(s)),
+    );
+
 export const funnyInputSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('answer'),
-    text: z
-      .string()
-      .max(2000)
-      .transform(normalizeAnswerText)
-      .pipe(
-        z
-          .string()
-          .refine((s) => answerLength(s) >= 1 && answerLength(s) <= FUNNY_ANSWER_MAX)
-          // eslint-disable-next-line no-control-regex
-          .refine((s) => !/[\u0000-\u001f\u007f-\u009f]/.test(s)),
-      ),
-  }),
+  z.object({ type: z.literal('answer'), text: playerText(FUNNY_ANSWER_MAX) }),
   z.object({ type: z.literal('vote'), ids: z.array(z.number().int().min(0).max(1000)).min(1).max(20) }),
 ]);
 
 export const whoInputSchema = z.object({ type: z.literal('vote'), playerId: z.string().min(1).max(64) });
+
+export const LIE_ANSWER_MAX = 60;
+/** The gap in the statement of a `lie` item. */
+export const LIE_GAP = '___';
+export const LIE_DECOYS = 3;
+
+export const lieInputSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('lie'), text: playerText(LIE_ANSWER_MAX) }),
+  z.object({ type: z.literal('vote'), id: z.number().int().min(0).max(1000) }),
+]);
+
+export const SPY_HINT_MAX = 30;
+export const SPY_WORD_MAX = 30;
+export const SPY_CATEGORY_MAX = 40;
+export const SPY_MIN_WORDS = 6;
+export const SPY_MAX_WORDS = 16;
+
+export const spyInputSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('hint'), text: playerText(SPY_HINT_MAX) }),
+  z.object({ type: z.literal('vote'), playerId: z.string().min(1).max(64) }),
+  z.object({ type: z.literal('guess'), index: z.number().int().min(0).max(100) }),
+]);
 
 // ---- Drawing game input ----
 
@@ -471,8 +497,116 @@ export interface WhoPlayerView extends WhoBase {
   me: { score: number; place: number };
 }
 
-export type GameHostView = QuizHostView | FunnyHostView | DrawHostView | WhoHostView;
-export type GamePlayerView = QuizPlayerView | FunnyPlayerView | DrawPlayerView | WhoPlayerView;
+// ---- Plausible lie ----
+
+export type LiePhase = 'write' | 'vote' | 'reveal' | 'scoreboard' | 'final';
+
+interface LieBase {
+  game: 'lie';
+  phase: LiePhase;
+  index: number; // 1-based
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  /** The statement with its gap; present in the write, vote and reveal phases. */
+  prompt: string | null;
+  /** The last round is worth double. */
+  doubled: boolean;
+  standings: Standing[];
+}
+
+export interface LieOption {
+  /** Per-round index after the shuffle; carries no information about the option. */
+  id: number;
+  text: string;
+}
+
+export interface LieRevealOption extends LieOption {
+  kind: 'truth' | 'lie' | 'decoy';
+  authorIds: string[];
+  voterIds: string[];
+  /** `lie`: what each author got; `truth`: what each voter got; `decoy`: 0. */
+  points: number;
+}
+
+export interface LieHostView extends LieBase {
+  /** Ids of players who have submitted (write phase only; no content). */
+  submitted: string[];
+  /** Ids of players who have voted (vote phase only; no content). */
+  voted: string[];
+  /** Vote phase only. */
+  options: LieOption[];
+  /** Reveal phase only: lies and decoys, fewest votes first, then the truth. */
+  reveal: { options: LieRevealOption[] } | null;
+}
+
+export interface LiePlayerView extends LieBase {
+  /** The recipient's own submitted text only. */
+  myLie: string | null;
+  /** Vote phase only. */
+  options: (LieOption & { mine: boolean })[];
+  myVote: number | null;
+  reveal: { foundTruth: boolean; fooled: number; gained: number } | null;
+  me: { score: number; place: number };
+}
+
+// ---- Impostor ----
+
+export type SpyPhase = 'clue1' | 'clue2' | 'vote' | 'guess' | 'reveal' | 'scoreboard' | 'final';
+export type SpyOutcome = 'caught' | 'guessed' | 'escaped';
+
+interface SpyBase {
+  game: 'spy';
+  phase: SpyPhase;
+  index: number; // 1-based
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  /** Present from the first hints to the reveal. */
+  category: string | null;
+  /** One row per player; `texts` has one entry per finished circle, null for a player who said nothing. */
+  hints: { playerId: string; texts: (string | null)[] }[];
+  standings: Standing[];
+}
+
+export interface SpyReveal {
+  word: string;
+  impostorId: string;
+  outcome: SpyOutcome;
+  /** The word the caught impostor picked; null if there was no guess. */
+  picked: string | null;
+  /** Players with votes, most votes first. */
+  results: { playerId: string; voterIds: string[] }[];
+  /** Points of this round, only players who got any. */
+  gains: Record<string, number>;
+}
+
+export interface SpyHostView extends SpyBase {
+  /** Ids of players who have sent the hint of the current circle. */
+  submitted: string[];
+  /** Ids of players who have voted (vote phase only; not for whom). */
+  voted: string[];
+  /** Guess phase only; the right word is not marked. */
+  guess: { impostorId: string; options: string[] } | null;
+  reveal: SpyReveal | null;
+}
+
+export interface SpyPlayerView extends SpyBase {
+  /** Whether the recipient is the impostor of this round. */
+  impostor: boolean;
+  /** The secret word, for players who know it; the reveal carries it for everyone. */
+  word: string | null;
+  /** Own hint of the current circle. */
+  myHint: string | null;
+  myVote: string | null;
+  /** Guess phase only; `options` only for the impostor. */
+  guess: { impostorId: string; options: string[] | null } | null;
+  reveal: (SpyReveal & { gained: number }) | null;
+  me: { score: number; place: number };
+}
+
+export type GameHostView = QuizHostView | FunnyHostView | DrawHostView | WhoHostView | LieHostView | SpyHostView;
+export type GamePlayerView = QuizPlayerView | FunnyPlayerView | DrawPlayerView | WhoPlayerView | LiePlayerView | SpyPlayerView;
 
 interface BaseState {
   code: string;

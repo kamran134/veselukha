@@ -9,7 +9,9 @@ import { LAST_CODE_KEY, normCode, playerTokenKey } from '../storage';
 import { Chip, Reconnecting, ReloadNotice } from '../ui';
 import { DrawPlayer } from './DrawPlayer';
 import { FunnyPlayer } from './FunnyPlayer';
+import { LiePlayer } from './LiePlayer';
 import { QuizPlayer } from './QuizPlayer';
+import { SpyPlayer } from './SpyPlayer';
 import { WhoPlayer } from './WhoPlayer';
 
 export function PlayerApp() {
@@ -144,6 +146,10 @@ function GameScreen({ state, game }: { state: PlayerState; game: GamePlayerView 
       return <DrawPlayer state={state} game={game} />;
     case 'who':
       return <WhoPlayer state={state} game={game} />;
+    case 'lie':
+      return <LiePlayer state={state} game={game} />;
+    case 'spy':
+      return <SpyPlayer state={state} game={game} />;
     default:
       return <ReloadNotice />;
   }

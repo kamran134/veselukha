@@ -2,7 +2,9 @@ import { GAME_TEXT, type GameId, type Lang } from '../../shared/i18n';
 import type { GameInfo } from '../../shared/protocol';
 import { createDrawGame } from './draw';
 import { createFunnyGame } from './funny';
+import { createLieGame } from './lie';
 import { createQuizGame } from './quiz';
+import { createSpyGame } from './spy';
 import type { Game, GameContext, GameOptions } from './types';
 import { createWhoGame } from './who';
 
@@ -35,6 +37,18 @@ const GAMES: GameDefinition[] = [
     enabled: true,
     minPlayers: 3,
     create: (ctx, options) => createWhoGame(ctx, options.who),
+  },
+  {
+    id: 'lie',
+    enabled: true,
+    minPlayers: 3,
+    create: (ctx, options) => createLieGame(ctx, options.lie),
+  },
+  {
+    id: 'spy',
+    enabled: true,
+    minPlayers: 3,
+    create: (ctx, options) => createSpyGame(ctx, options.spy),
   },
 ];
 

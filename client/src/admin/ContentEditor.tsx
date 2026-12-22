@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GAME_TEXT } from '../../../shared/i18n';
-import { MIN_ITEMS, type ContentKind } from '../../../shared/protocol';
+import { LIE_DECOYS, MIN_ITEMS, type ContentKind } from '../../../shared/protocol';
 import { ApiError, api, errorMessage, type ItemIssue } from './api';
 
 export type { ContentKind };
@@ -21,7 +21,13 @@ interface Draft {
   text: string;
   // draw
   word: string;
+  /** Comma separated; also the synonyms of a `lie` truth. */
   aliases: string;
+  // lie (the statement is `text`)
+  answer: string;
+  decoys: string[];
+  // spy (with `category`), comma separated
+  words: string;
 }
 
 /** `field` names the input of the games whose item is a single line of text. */
@@ -30,12 +36,20 @@ const LABELS: Record<ContentKind, { noun: string; field?: string }> = {
   funny: { noun: 'заданий', field: 'Задание' },
   draw: { noun: 'слов' },
   who: { noun: 'вопросов', field: 'Вопрос' },
+  lie: { noun: 'утверждений' },
+  spy: { noun: 'категорий' },
 };
+
+const commaList = (s: string): string[] =>
+  s
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 let nextKey = 1;
 
 function emptyDraft(): Draft {
-  return { key: nextKey++, question: '', options: ['', '', '', ''], correctIndex: 0, category: '', fact: '', text: '', word: '', aliases: '' };
+  return { key: nextKey++, question: '', options: ['', '', '', ''], correctIndex: 0, category: '', fact: '', text: '', word: '', aliases: '', answer: '', decoys: Array<string>(LIE_DECOYS).fill(''), words: '' };
 }
 
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -53,6 +67,12 @@ function toDraft(raw: unknown): Draft {
   d.text = asString(o.text);
   d.word = asString(o.word);
   d.aliases = Array.isArray(o.aliases) ? o.aliases.map(asString).join(', ') : '';
+  d.answer = asString(o.answer);
+  if (Array.isArray(o.decoys)) {
+    const decoys = o.decoys;
+    d.decoys = d.decoys.map((_, i) => asString(decoys[i]));
+  }
+  d.words = Array.isArray(o.words) ? o.words.map(asString).join(', ') : '';
   return d;
 }
 
@@ -61,16 +81,24 @@ function toItem(set: ContentKind, d: Draft): Record<string, unknown> {
   if (set === 'quiz') {
     return { ...id, category: d.category.trim(), question: d.question, options: d.options, correctIndex: d.correctIndex, ...(d.fact.trim() ? { fact: d.fact } : {}) };
   }
+  if (set === 'spy') return { ...id, category: d.category.trim(), words: commaList(d.words) };
+  const aliases = commaList(d.aliases);
+  if (set === 'lie') return { ...id, text: d.text, answer: d.answer, ...(aliases.length ? { aliases } : {}), decoys: d.decoys };
   if (set !== 'draw') return { ...id, text: d.text };
-  const aliases = d.aliases
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
   return { ...id, word: d.word, ...(aliases.length ? { aliases } : {}) };
 }
 
 function searchText(set: ContentKind, d: Draft): string {
-  const parts = set === 'quiz' ? [d.question, ...d.options, d.category] : set === 'draw' ? [d.word, d.aliases] : [d.text];
+  const parts =
+    set === 'quiz'
+      ? [d.question, ...d.options, d.category]
+      : set === 'draw'
+        ? [d.word, d.aliases]
+        : set === 'lie'
+          ? [d.text, d.answer, d.aliases, ...d.decoys]
+          : set === 'spy'
+            ? [d.category, d.words]
+            : [d.text];
   return parts.join(' ').toLowerCase();
 }
 
@@ -255,6 +283,31 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
                     <input className="input" aria-label="Категория" placeholder="Категория" value={d.category} onChange={(e) => update(d.key, { category: e.target.value })} />
                     <input className="input" aria-label="Интересный факт" placeholder="Факт после ответа (необязательно)" value={d.fact} onChange={(e) => update(d.key, { fact: e.target.value })} />
                   </div>
+                </>
+              ) : kind === 'lie' ? (
+                <>
+                  <input className="input" aria-label="Утверждение с пропуском ___" placeholder="Утверждение с пропуском ___" value={d.text} onChange={(e) => update(d.key, { text: e.target.value })} />
+                  <div className="pair">
+                    <input className="input" aria-label="Правда" placeholder="Правда" value={d.answer} onChange={(e) => update(d.key, { answer: e.target.value })} />
+                    <input className="input" aria-label="Синонимы правды" placeholder="Синонимы правды через запятую" value={d.aliases} onChange={(e) => update(d.key, { aliases: e.target.value })} />
+                  </div>
+                  <div className="answers">
+                    {d.decoys.map((v, k) => (
+                      <input
+                        key={k}
+                        className="input"
+                        aria-label={`Ложь ${k + 1}`}
+                        placeholder={`Ложь ${k + 1}`}
+                        value={v}
+                        onChange={(e) => update(d.key, { decoys: d.decoys.map((x, j) => (j === k ? e.target.value : x)) })}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : kind === 'spy' ? (
+                <>
+                  <input className="input" aria-label="Категория" placeholder="Категория" value={d.category} onChange={(e) => update(d.key, { category: e.target.value })} />
+                  <input className="input" aria-label="Слова через запятую" placeholder="Слова через запятую" value={d.words} onChange={(e) => update(d.key, { words: e.target.value })} />
                 </>
               ) : kind !== 'draw' ? (
                 <input className="input" aria-label={label.field} placeholder={label.field} value={d.text} onChange={(e) => update(d.key, { text: e.target.value })} />

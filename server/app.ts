@@ -31,7 +31,9 @@ import { migrate } from './db/migrate';
 import { HistoryRecorder, HistoryStore, type RecordsData } from './history';
 import { DEFAULT_DRAW_TIMING, loadDrawWords, type DrawOptions, type DrawWord } from './games/draw';
 import { DEFAULT_FUNNY_TIMING, loadPrompts, type FunnyOptions, type Prompt } from './games/funny';
+import { DEFAULT_LIE_TIMING, loadLieItems, type LieItem, type LieOptions } from './games/lie';
 import { DEFAULT_QUIZ_TIMING, loadQuestions, type Question, type QuizOptions } from './games/quiz';
+import { DEFAULT_SPY_TIMING, loadSpyItems, type SpyItem, type SpyOptions } from './games/spy';
 import { DEFAULT_WHO_TIMING, type WhoOptions } from './games/who';
 import type { Requester } from './room';
 import { DEFAULT_ROOM_TIMING, type Room, type RoomTiming } from './room';
@@ -53,6 +55,10 @@ export interface AppOptions {
   words?: DrawWord[];
   draw?: Partial<Omit<DrawOptions, 'words'>>;
   who?: Partial<Omit<WhoOptions, 'prompts'>>;
+  lieItems?: LieItem[];
+  lie?: Partial<Omit<LieOptions, 'items' | 'lang'>>;
+  spyItems?: SpyItem[];
+  spy?: Partial<Omit<SpyOptions, 'items'>>;
   timing?: Partial<RoomTiming>;
   now?: () => number;
   random?: () => number;
@@ -162,10 +168,14 @@ export function createApp(options: AppOptions = {}): RunningApp {
       funny: options.prompts ?? loadPrompts(),
       draw: options.words ?? loadDrawWords(),
       who: loadPrompts(contentFile('who.ru')),
+      lie: options.lieItems ?? loadLieItems(contentFile('lie.ru')),
+      spy: options.spyItems ?? loadSpyItems(contentFile('spy.ru')),
       'quiz.az': loadQuestions(contentFile('quiz.az')),
       'funny.az': loadPrompts(contentFile('funny.az')),
       'draw.az': loadDrawWords(contentFile('draw.az')),
       'who.az': loadPrompts(contentFile('who.az')),
+      'lie.az': loadLieItems(contentFile('lie.az')),
+      'spy.az': loadSpyItems(contentFile('spy.az')),
     },
     dataDir: options.dataDir,
     db: options.db,
@@ -207,6 +217,8 @@ export function createApp(options: AppOptions = {}): RunningApp {
     funny: { ...DEFAULT_FUNNY_TIMING, ...options.funny, prompts: store.get(contentSet('funny', lang)) },
     draw: { ...DEFAULT_DRAW_TIMING, ...options.draw, words: store.get(contentSet('draw', lang)) },
     who: { ...DEFAULT_WHO_TIMING, ...options.who, prompts: store.get(contentSet('who', lang)) },
+    lie: { ...DEFAULT_LIE_TIMING, ...options.lie, lang, items: store.get(contentSet('lie', lang)) },
+    spy: { ...DEFAULT_SPY_TIMING, ...options.spy, items: store.get(contentSet('spy', lang)) },
   });
   const timing: RoomTiming = { ...DEFAULT_ROOM_TIMING, ...options.timing };
   const staticDir = options.staticDir ?? path.resolve(import.meta.dirname, '../dist/client');

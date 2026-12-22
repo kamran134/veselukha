@@ -290,6 +290,10 @@ export function isTimed(g: GameHostView): boolean {
       return g.phase === 'draw' || g.phase === 'guess';
     case 'who':
       return g.phase === 'vote';
+    case 'lie':
+      return g.phase === 'write' || g.phase === 'vote';
+    case 'spy':
+      return g.phase === 'clue1' || g.phase === 'clue2' || g.phase === 'vote' || g.phase === 'guess';
   }
 }
 
@@ -298,6 +302,8 @@ function phaseSound(g: GameHostView): SoundName | null {
     case 'question':
     case 'write':
     case 'vote':
+    case 'clue1':
+    case 'clue2':
       return 'round';
     case 'guess':
       return 'round';
@@ -323,6 +329,10 @@ function actedCount(g: GameHostView): number {
       return g.phase === 'draw' ? g.finished.length : 0;
     case 'who':
       return g.phase === 'vote' ? g.voted.length : 0;
+    case 'lie':
+      return g.phase === 'write' ? g.submitted.length : g.phase === 'vote' ? g.voted.length : 0;
+    case 'spy':
+      return g.phase === 'clue1' || g.phase === 'clue2' ? g.submitted.length : g.phase === 'vote' ? g.voted.length : 0;
   }
 }
 

@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, type AppOptions, type RunningApp } from '../server/app';
-import type { Ack, DrawPlayerView, HostState, PlayerState, QuizPlayerView, RoomState, WhoHostView } from '../shared/protocol';
+import type { Ack, DrawPlayerView, HostState, LieHostView, PlayerState, QuizPlayerView, RoomState, SpyHostView, SpyPlayerView, WhoHostView } from '../shared/protocol';
 import { fakeQuestions, fakeWords, rightIndex } from './helpers';
 
 let apps: RunningApp[] = [];
@@ -400,6 +400,64 @@ describe('who game over real sockets', () => {
     const game = fin.game as WhoHostView;
     expect(game.standings.map((s) => s.score)).toEqual([2000, 2000, 2000]);
     expect(game.titles).toEqual([expect.objectContaining({ playerId: first.playerId, votes: 3 })]);
+    expect(await host.req('game:toLobby')).toEqual({ ok: true });
+  });
+});
+
+describe('lie and spy over real sockets', () => {
+  async function table(options: AppOptions, gameId: string) {
+    const { url } = await start(options);
+    const { host, code } = await newRoom(url);
+    const players = [];
+    for (const n of ['A', 'B', 'C']) players.push(await joinPlayer(url, code, n));
+    expect(await host.req('game:start', { gameId })).toEqual({ ok: true });
+    return { host, players };
+  }
+
+  it('plays a full game of lies to the final', async () => {
+    const { host, players } = await table({ lie: { rounds: 2, writeMs: 3000, voteMs: 3000, revealMs: 60, scoreboardMs: 60 } }, 'lie');
+    for (let round = 1; round <= 2; round++) {
+      for (const [i, p] of players.entries()) {
+        await p.c.waitFor<PlayerState>((s) => s.game?.game === 'lie' && s.game.phase === 'write' && s.game.index === round);
+        expect(await p.c.req('game:input', { payload: { type: 'lie', text: `выдумка номер ${i}` } })).toEqual({ ok: true });
+      }
+      for (const [i, p] of players.entries()) {
+        const s = await p.c.waitFor<PlayerState>((st) => st.game?.game === 'lie' && st.game.phase === 'vote' && st.game.index === round);
+        const options = s.game?.game === 'lie' ? s.game.options : [];
+        const other = options.find((o) => o.text === `Выдумка номер ${(i + 1) % 3}`)!;
+        expect(await p.c.req('game:input', { payload: { type: 'vote', id: other.id } })).toEqual({ ok: true });
+      }
+    }
+    const fin = await host.waitFor<HostState>((s) => s.game?.phase === 'final');
+    expect((fin.game as LieHostView).standings.map((s) => s.score)).toEqual([300, 300, 300]);
+    expect(await host.req('game:toLobby')).toEqual({ ok: true });
+  });
+
+  it('plays a full impostor game to the final', async () => {
+    const { host, players } = await table({ spy: { clueMs: 3000, voteMs: 3000, guessMs: 3000, revealMs: 60, scoreboardMs: 60 } }, 'spy');
+    const ids = players.map((p) => (p.r.ok ? p.r.playerId : ''));
+    const inPhase = async (i: number, phase: string, round: number) => {
+      const s = await players[i]!.c.waitFor<PlayerState>((st) => st.game?.game === 'spy' && st.game.phase === phase && st.game.index === round);
+      return s.game as SpyPlayerView;
+    };
+    for (let round = 1; round <= 3; round++) {
+      for (const phase of ['clue1', 'clue2']) {
+        for (const i of [0, 1, 2]) {
+          await inPhase(i, phase, round);
+          expect(await players[i]!.c.req('game:input', { payload: { type: 'hint', text: `намёк ${i}` } })).toEqual({ ok: true });
+        }
+      }
+      let spy = -1;
+      for (const i of [0, 1, 2]) if ((await inPhase(i, 'vote', round)).impostor) spy = i;
+      for (const i of [0, 1, 2]) {
+        const target = i === spy ? ids[(i + 1) % 3]! : ids[spy]!;
+        expect(await players[i]!.c.req('game:input', { payload: { type: 'vote', playerId: target } })).toEqual({ ok: true });
+      }
+      expect((await inPhase(spy, 'guess', round)).guess!.options!.length).toBeGreaterThanOrEqual(6);
+      expect(await players[spy]!.c.req('game:input', { payload: { type: 'guess', index: 0 } })).toEqual({ ok: true });
+    }
+    const fin = await host.waitFor<HostState>((s) => s.game?.phase === 'final');
+    expect((fin.game as SpyHostView).standings).toHaveLength(3);
     expect(await host.req('game:toLobby')).toEqual({ ok: true });
   });
 });

@@ -11,6 +11,8 @@ import { useHostFx } from './fx';
 import { SoundButton } from './SoundButton';
 import { Lobby } from './Lobby';
 import { FunnyHost } from './FunnyHost';
+import { LieHost } from './LieHost';
+import { SpyHost } from './SpyHost';
 import { QuizHost } from './QuizHost';
 import { WhoHost } from './WhoHost';
 
@@ -26,6 +28,10 @@ function GameScreen({ state, game }: { state: HostState; game: GameHostView }) {
       return <DrawHost state={state} game={game} />;
     case 'who':
       return <WhoHost state={state} game={game} />;
+    case 'lie':
+      return <LieHost state={state} game={game} />;
+    case 'spy':
+      return <SpyHost state={state} game={game} />;
     default:
       return <ReloadNotice />;
   }

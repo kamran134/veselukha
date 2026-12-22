@@ -9,10 +9,10 @@ import { ContentStore } from '../server/contentStore';
 import { PgliteDb } from '../server/db/pglite';
 import { migrate } from '../server/db/migrate';
 import { HistoryRecorder, type GameSummary } from '../server/history';
-import { fakePrompts, fakeQuestions, fakeWords } from './helpers';
+import { fakePrompts, fakeQuestions, fakeWords, fakeLies, fakeCategories } from './helpers';
 
 const PASS = 'correct horse battery';
-const builtin = () => ({ quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12) });
+const builtin = () => ({ quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12) });
 
 let dirs: string[] = [];
 let apps: RunningApp[] = [];

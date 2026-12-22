@@ -1,12 +1,24 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CONTENT_KINDS, MIN_ITEMS } from '../shared/protocol';
+import {
+  CONTENT_KINDS,
+  LIE_ANSWER_MAX,
+  LIE_DECOYS,
+  LIE_GAP,
+  MIN_ITEMS,
+  SPY_CATEGORY_MAX,
+  SPY_MAX_WORDS,
+  SPY_MIN_WORDS,
+  SPY_WORD_MAX,
+} from '../shared/protocol';
 import { CONTENT_SETS, FileContentBackend, PgContentBackend, splitSet, type ContentBackend, type ContentKind, type ContentSetName } from './contentBackends';
 import type { Db } from './db/db';
 import { drawWordsSchema, normalizeGuess, type DrawWord } from './games/draw';
 import { promptsSchema, type Prompt } from './games/funny';
+import { lieItemsSchema, lieKey, tidyLie, type LieItem } from './games/lie';
 import { questionsSchema, type Question } from './games/quiz';
+import { spyItemsSchema, type SpyItem } from './games/spy';
 import type { Lang } from '../shared/i18n';
 import { SERVER_TEXT } from './texts';
 
@@ -18,6 +30,8 @@ interface RuItems {
   funny: Prompt[];
   draw: DrawWord[];
   who: Prompt[];
+  lie: LieItem[];
+  spy: SpyItem[];
 }
 export type ContentItems = RuItems & { [K in ContentKind as `${K}.az`]: RuItems[K] };
 /** A missing Azerbaijani list falls back to the Russian one. */
@@ -43,7 +57,7 @@ export interface ContentStoreOptions {
   db?: Db;
 }
 
-const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema, who: promptsSchema } as const;
+const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema, who: promptsSchema, lie: lieItemsSchema, spy: spyItemsSchema } as const;
 
 /** Creates the data directory when missing and fails with a clear message when it is not writable. */
 export function ensureDataDir(dir: string): void {
@@ -316,7 +330,76 @@ const checkWord: ItemCheck = (raw, { issues, index, seenText }) => {
   return { word, ...(aliases.length ? { aliases } : {}) };
 };
 
-const CHECKS: Record<ContentKind, ItemCheck> = { quiz: checkQuestion, funny: checkPrompt, draw: checkWord, who: checkPrompt };
+const checkLie: ItemCheck = (raw, { issues, index, lang, seenText }) => {
+  const text = str(raw, 'text', 'Утверждение', 300, issues, index);
+  if (text !== undefined) {
+    if (text.split(LIE_GAP).length !== 2) issues.push({ index, field: 'text', message: `Утверждение: нужен ровно один пропуск ${LIE_GAP}.` });
+    const key = text.toLowerCase();
+    if (seenText.has(key)) issues.push({ index, field: 'text', message: 'Такое утверждение уже есть в списке.' });
+    seenText.add(key);
+  }
+  const keys = new Set<string>();
+  /** Remembers a false or true answer; a repeated or empty one is a problem, except between synonyms. */
+  const claim = (value: string, field: string, label: string, synonym = false) => {
+    const tidy = tidyLie(value, lang);
+    if (!tidy) issues.push({ index, field, message: `${label}: заполните поле.` });
+    else if (!synonym && keys.has(lieKey(tidy))) issues.push({ index, field, message: `${label}: такой вариант уже есть.` });
+    keys.add(lieKey(tidy));
+  };
+  const answer = str(raw, 'answer', 'Правда', LIE_ANSWER_MAX, issues, index);
+  if (answer !== undefined) claim(answer, 'answer', 'Правда');
+  const aliases: string[] = [];
+  if (raw.aliases !== undefined && raw.aliases !== null) {
+    if (!Array.isArray(raw.aliases) || raw.aliases.length > 8) issues.push({ index, field: 'aliases', message: 'Синонимов не больше 8.' });
+    else {
+      for (const a of raw.aliases) {
+        const t = str({ v: a }, 'v', 'Синоним', LIE_ANSWER_MAX, issues, index, true);
+        if (t === undefined) continue;
+        aliases.push(t);
+        claim(t, 'aliases', 'Синоним', true);
+      }
+    }
+  }
+  const decoys: string[] = [];
+  if (!Array.isArray(raw.decoys) || raw.decoys.length !== LIE_DECOYS) {
+    issues.push({ index, field: 'decoys', message: `Нужно ровно ${LIE_DECOYS} ложных ответа.` });
+  } else {
+    raw.decoys.forEach((v, k) => {
+      const t = str({ v }, 'v', `Ложь ${k + 1}`, LIE_ANSWER_MAX, issues, index);
+      if (t === undefined) return;
+      decoys.push(t);
+      claim(t, 'decoys', `Ложь ${k + 1}`);
+    });
+  }
+  return { text, answer, ...(aliases.length ? { aliases } : {}), decoys };
+};
+
+const checkSpy: ItemCheck = (raw, { issues, index, seenText }) => {
+  const category = str(raw, 'category', 'Категория', SPY_CATEGORY_MAX, issues, index);
+  if (category !== undefined) {
+    const key = category.toLowerCase();
+    if (seenText.has(key)) issues.push({ index, field: 'category', message: 'Такая категория уже есть в списке.' });
+    seenText.add(key);
+  }
+  const words: string[] = [];
+  if (!Array.isArray(raw.words) || raw.words.length < SPY_MIN_WORDS || raw.words.length > SPY_MAX_WORDS) {
+    issues.push({ index, field: 'words', message: `Нужно от ${SPY_MIN_WORDS} до ${SPY_MAX_WORDS} слов.` });
+  } else {
+    const keys = new Set<string>();
+    for (const v of raw.words) {
+      const word = str({ v }, 'v', 'Слово', SPY_WORD_MAX, issues, index);
+      if (word === undefined) continue;
+      const key = normalizeGuess(word);
+      if (!key) issues.push({ index, field: 'words', message: `Слово «${word}»: в нём нет букв.` });
+      else if (keys.has(key)) issues.push({ index, field: 'words', message: `Слово «${word}» повторяется.` });
+      keys.add(key);
+      words.push(word);
+    }
+  }
+  return { category, words };
+};
+
+const CHECKS: Record<ContentKind, ItemCheck> = { quiz: checkQuestion, funny: checkPrompt, draw: checkWord, who: checkPrompt, lie: checkLie, spy: checkSpy };
 
 export function validateItems<S extends ContentSet>(
   set: S,

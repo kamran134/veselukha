@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, type AppOptions, type RunningApp } from '../server/app';
 import { BackgroundStore, sniffImage } from '../server/backgrounds';
 import { ContentStore } from '../server/contentStore';
-import { fakePrompts, fakeQuestions, fakeWords } from './helpers';
+import { fakePrompts, fakeQuestions, fakeWords, fakeLies, fakeCategories } from './helpers';
 
 const PASS = 'correct horse battery';
 const PROD_URL = 'https://game.example.com';
@@ -227,6 +227,15 @@ describe('admin content', () => {
     expect((await call(port, 'PUT', '/api/admin/content/who', { headers: h, body: { items: who } })).status).toBe(200);
     expect((await call(port, 'GET', '/api/admin/content/who', { headers: h })).json.items[0].id).toMatch(/^a-who-/);
     expect((await call(port, 'GET', '/api/admin/content/who.az', { headers: h })).json.custom).toBe(false);
+    const lies = Array.from({ length: 5 }, (_, i) => ({ text: `Факт ${i}: ___`, answer: `да${i}`, decoys: ['а', 'б', 'в'] }));
+    expect((await call(port, 'PUT', '/api/admin/content/lie', { headers: h, body: { items: [{ ...lies[0], text: 'без пропуска' }, ...lies.slice(1)] } })).status).toBe(400);
+    expect((await call(port, 'PUT', '/api/admin/content/lie', { headers: h, body: { items: [{ ...lies[0], decoys: ['а', 'а', 'в'] }, ...lies.slice(1)] } })).status).toBe(400);
+    expect((await call(port, 'PUT', '/api/admin/content/lie', { headers: h, body: { items: lies } })).status).toBe(200);
+    expect((await call(port, 'GET', '/api/admin/content/lie', { headers: h })).json.items[0]).toMatchObject({ ...lies[0], id: expect.stringMatching(/^a-lie-/) });
+    const spies = Array.from({ length: 5 }, (_, i) => ({ category: `Тема ${i}`, words: ['а', 'б', 'в', 'г', 'д', 'е'] }));
+    expect((await call(port, 'PUT', '/api/admin/content/spy', { headers: h, body: { items: [{ ...spies[0], words: ['а'] }, ...spies.slice(1)] } })).status).toBe(400);
+    expect((await call(port, 'PUT', '/api/admin/content/spy.az', { headers: h, body: { items: spies } })).status).toBe(200);
+    expect((await call(port, 'GET', '/api/admin/content/spy', { headers: h })).json.custom).toBe(false);
     expect((await call(port, 'GET', '/api/admin/content/nonsense', { headers: h })).status).toBe(404);
   });
 
@@ -288,7 +297,7 @@ describe('admin content', () => {
     fs.mkdirSync(path.join(dir, 'content'));
     fs.writeFileSync(path.join(dir, 'content', 'quiz.json'), '[{"id":"x"}]');
     const warnings: string[] = [];
-    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12) }, dataDir: dir, warn: (m) => warnings.push(m) });
+    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12) }, dataDir: dir, warn: (m) => warnings.push(m) });
     expect(store.isCustom('quiz')).toBe(false);
     expect(store.get('quiz')).toHaveLength(12);
     expect(warnings).toHaveLength(1);
@@ -296,7 +305,7 @@ describe('admin content', () => {
 
   it('ContentStore loads a valid override, writes atomically and keeps the previous file', async () => {
     const dir = tmpDir();
-    const builtin = { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12) };
+    const builtin = { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12) };
     const first = new ContentStore({ builtin, dataDir: dir });
     expect(await first.replace('funny', fakePrompts(5).map((p, i) => ({ ...p, id: `n${i}`, text: `Новое ${i}` })))).toEqual({ ok: true, count: 5 });
     expect((await first.replace('funny', fakePrompts(6).map((p, i) => ({ ...p, id: `m${i}`, text: `Другое ${i}` })))).ok).toBe(true);
@@ -312,7 +321,7 @@ describe('admin content', () => {
   });
 
   it('a store without a data directory never touches the disk', async () => {
-    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12) } });
+    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12) } });
     expect((await store.replace('funny', fakePrompts(5))).ok).toBe(true);
     expect(store.get('funny')).toHaveLength(5);
   });
