@@ -28,3 +28,25 @@ server, and real players send far fewer events than these bots, so real capacity
 **Next steps if it ever gets close:** raise `cpus` (one Node process uses one core, so beyond ~1
 core this needs several app processes with sticky rooms, e.g. rooms sharded by code), and stop
 deploys from ending games (graceful hand-over or deploy only when no rooms are active).
+
+## On the production server, 2026-12-22
+
+Hetzner, 4 cores, Ubuntu 24.04, three game processes (`SHARDS=3`, 1 core and 384 MB each) behind
+nginx, bots in a container on the same server (up to 2.5 cores, so the server was busier than it
+ever would be with real players). Same bot behaviour as above, 90 s after all rooms joined.
+
+| rooms | players | ack p50 | ack p95 | ack p99 | CPU per process avg / peak | memory per process |
+|---|---|---|---|---|---|---|
+| 600 (200 per process) | 6600 | 2 ms | 20 ms | 60 ms | 36 % / 54 % | 186 MiB |
+
+Other sites on the server answered in 10–30 ms during the run, as before it.
+
+Found on the way and fixed:
+- nginx allowed 768 connections per worker for the whole server; a WebSocket takes two, so the
+  server topped out near 1600 players. Raised to 8192 (`worker_rlimit_nofile 32768`).
+- The `/socket.io/` location dropped `X-Forwarded-For` (a `proxy_set_header` in a location replaces
+  the inherited ones), so every player looked like one address to the rate limits.
+
+**Limit:** a process at 200 rooms uses about a third of its core, so `MAX_ROOMS=300` per process is
+set on the server: 900 rooms, about 9000 players, with headroom. Not measured above 600 rooms: the
+bots would need the cores the game uses.
