@@ -1,4 +1,4 @@
-// Generates one MP3 per Azure voice so the owner can pick the host's voice.
+// Generates one MP3 per Azure voice and language so the owner can pick the host's voice.
 // Usage: node scripts/voice-samples.mjs   (needs SPEECH_KEY and SPEECH_REGION in .env.speech)
 // Output: data/voice-samples/ (ignored by git)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
 const outDir = new URL('data/voice-samples/', root);
 const LOCALES = ['ru-RU', 'az-AZ'];
-const REQUEST_GAP_MS = 3200; // the free tier allows 20 requests per minute
+// Multilingual voices sampled in both languages: one host for the whole game.
+const MULTILINGUAL = ['Andrew', 'Brian', 'Ava', 'Emma'].map((n) => `en-US-${n}MultilingualNeural`);
+const MAX_REQUESTS = 20; // the free tier allows 20 requests per minute
 
 try {
   process.loadEnvFile(fileURLToPath(new URL('.env.speech', root)));
@@ -48,33 +50,33 @@ async function phrases(locale) {
 
 const ssml = (locale, voice, lines) =>
   `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${locale}"><voice name="${voice}">` +
-  lines.map(escapeXml).join('<break time="600ms"/>') +
-  '</voice></speak>';
+  `<lang xml:lang="${locale}">${lines.map(escapeXml).join('<break time="600ms"/>')}</lang></voice></speak>`;
 
 const voices = await (await call('/voices/list')).json();
 await mkdir(outDir, { recursive: true });
-let failed = 0;
+
+const jobs = [];
 for (const locale of LOCALES) {
   const lines = await phrases(locale);
-  const own = voices.filter((v) => v.Locale === locale);
-  const other = voices.filter((v) => v.Locale !== locale && v.SecondaryLocaleList?.includes(locale));
-  console.log(`${locale}: ${own.length} native voices, ${other.length} multilingual voices`);
   // HD voices are billed separately, so only the standard ones are sampled.
-  for (const v of own.filter((v) => /^[a-z]{2}-[A-Z]{2}-\w+Neural$/.test(v.ShortName))) {
-    await new Promise((r) => setTimeout(r, REQUEST_GAP_MS));
-    try {
-      const res = await call('/v1', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-96kbitrate-mono-mp3' },
-        body: ssml(locale, v.ShortName, lines),
-      });
-      const audio = Buffer.from(await res.arrayBuffer());
-      await writeFile(new URL(`${v.ShortName}.mp3`, outDir), audio);
-      console.log(`  ${v.ShortName} (${v.Gender}): ${Math.round(audio.length / 1024)} KB, ${lines.join('').length} characters`);
-    } catch (e) {
-      failed++;
-      console.error(`  ${v.ShortName}: ${e.message}`);
-    }
-  }
+  const own = voices.filter((v) => v.Locale === locale && /^[a-z]{2}-[A-Z]{2}-\w+Neural$/.test(v.ShortName));
+  const multi = voices.filter((v) => MULTILINGUAL.includes(v.ShortName) && v.SecondaryLocaleList?.includes(locale));
+  for (const v of [...own, ...multi]) jobs.push({ locale, lines, voice: v.ShortName });
 }
-if (failed) process.exitCode = 1;
+if (jobs.length > MAX_REQUESTS) throw new Error(`${jobs.length} samples exceed the free limit of ${MAX_REQUESTS} per minute`);
+
+const results = await Promise.allSettled(
+  jobs.map(async ({ locale, lines, voice }) => {
+    const res = await call('/v1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-96kbitrate-mono-mp3' },
+      body: ssml(locale, voice, lines),
+    });
+    const audio = Buffer.from(await res.arrayBuffer());
+    const file = `${locale.slice(0, 2)}-${voice.replace(/^.{6}|(Multilingual)?Neural$/g, '')}.mp3`;
+    await writeFile(new URL(file, outDir), audio);
+    return `${file}: ${Math.round(audio.length / 1024)} KB, ${lines.join('').length} characters`;
+  }),
+);
+results.forEach((r, i) => console.log(r.status === 'fulfilled' ? r.value : `${jobs[i].voice}: ${r.reason.message}`));
+if (results.some((r) => r.status === 'rejected')) process.exitCode = 1;
