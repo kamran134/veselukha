@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import type { GameId } from '../../../shared/i18n';
 import type { RecordEntry, RecordsResponse, Standing } from '../../../shared/protocol';
-
-export type RecordGame = 'quiz' | 'funny' | 'draw';
 
 /** Null when the server cannot be reached or the database is down. */
 export async function fetchRecords(): Promise<RecordsResponse | null> {
@@ -24,7 +23,7 @@ export function entersTop(top: RecordEntry[], score: number, size = 10): boolean
 }
 
 /** Ids of the players whose final score made the game's top list; filled in once the final phase has started. */
-export function useRecordBadges(game: RecordGame, standings: Standing[], active: boolean): Set<string> {
+export function useRecordBadges(game: GameId, standings: Standing[], active: boolean): Set<string> {
   const [ids, setIds] = useState<Set<string>>(() => new Set());
   const latest = useRef(standings);
   latest.current = standings;
@@ -34,7 +33,7 @@ export function useRecordBadges(game: RecordGame, standings: Standing[], active:
     let alive = true;
     void fetchRecords().then((r) => {
       if (!alive || !r || !r.enabled) return;
-      const top = r.games[game].top;
+      const top = r.games[game]?.top ?? [];
       setIds(new Set(latest.current.filter((s) => entersTop(top, s.score)).map((s) => s.id)));
     });
     return () => {

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GAME_TEXT } from '../../../shared/i18n';
+import { MIN_ITEMS, type ContentKind } from '../../../shared/protocol';
 import { ApiError, api, errorMessage, type ItemIssue } from './api';
 
-export type ContentKind = 'quiz' | 'funny' | 'draw';
+export type { ContentKind };
 /** The plain name is the Russian list. */
 export type ContentSet = ContentKind | `${ContentKind}.az`;
 
@@ -15,17 +17,19 @@ interface Draft {
   correctIndex: number;
   category: string;
   fact: string;
-  // funny
+  // one-line games (funny, who)
   text: string;
   // draw
   word: string;
   aliases: string;
 }
 
-const LABELS: Record<ContentKind, { title: string; noun: string; min: number }> = {
-  quiz: { title: 'Викторина', noun: 'вопросов', min: 10 },
-  funny: { title: 'Смешные ответы', noun: 'заданий', min: 5 },
-  draw: { title: 'Рисовалка', noun: 'слов', min: 20 },
+/** `field` names the input of the games whose item is a single line of text. */
+const LABELS: Record<ContentKind, { noun: string; field?: string }> = {
+  quiz: { noun: 'вопросов' },
+  funny: { noun: 'заданий', field: 'Задание' },
+  draw: { noun: 'слов' },
+  who: { noun: 'вопросов', field: 'Вопрос' },
 };
 
 let nextKey = 1;
@@ -57,7 +61,7 @@ function toItem(set: ContentKind, d: Draft): Record<string, unknown> {
   if (set === 'quiz') {
     return { ...id, category: d.category.trim(), question: d.question, options: d.options, correctIndex: d.correctIndex, ...(d.fact.trim() ? { fact: d.fact } : {}) };
   }
-  if (set === 'funny') return { ...id, text: d.text };
+  if (set !== 'draw') return { ...id, text: d.text };
   const aliases = d.aliases
     .split(',')
     .map((s) => s.trim())
@@ -66,7 +70,7 @@ function toItem(set: ContentKind, d: Draft): Record<string, unknown> {
 }
 
 function searchText(set: ContentKind, d: Draft): string {
-  const parts = set === 'quiz' ? [d.question, ...d.options, d.category] : set === 'funny' ? [d.text] : [d.word, d.aliases];
+  const parts = set === 'quiz' ? [d.question, ...d.options, d.category] : set === 'draw' ? [d.word, d.aliases] : [d.text];
   return parts.join(' ').toLowerCase();
 }
 
@@ -176,7 +180,7 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
     <div className="editor">
       <div className="toolbar">
         <span className="count">
-          {label.title}, {set === kind ? 'русский' : 'азербайджанский'}: {drafts.length} {label.noun}
+          {GAME_TEXT.ru[kind].title}, {set === kind ? 'русский' : 'азербайджанский'}: {drafts.length} {label.noun}
           {custom ? ' · свой набор' : ' · стандартный набор'}
           {dirty ? ' · есть несохранённые правки' : ''}
         </span>
@@ -207,7 +211,7 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
         </button>
         <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => void upload(e.target.files?.[0])} />
       </div>
-      <p className="small muted">Минимум для сохранения: {label.min} {label.noun}. Игры, которые уже идут, не меняются.</p>
+      <p className="small muted">Минимум для сохранения: {MIN_ITEMS[kind]} {label.noun}. Игры, которые уже идут, не меняются.</p>
       {message ? (
         <p className={message.kind === 'ok' ? 'note-ok' : 'error'} role={message.kind === 'ok' ? 'status' : 'alert'}>
           {message.text}
@@ -252,8 +256,8 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
                     <input className="input" aria-label="Интересный факт" placeholder="Факт после ответа (необязательно)" value={d.fact} onChange={(e) => update(d.key, { fact: e.target.value })} />
                   </div>
                 </>
-              ) : kind === 'funny' ? (
-                <input className="input" aria-label="Задание" placeholder="Задание" value={d.text} onChange={(e) => update(d.key, { text: e.target.value })} />
+              ) : kind !== 'draw' ? (
+                <input className="input" aria-label={label.field} placeholder={label.field} value={d.text} onChange={(e) => update(d.key, { text: e.target.value })} />
               ) : (
                 <div className="pair">
                   <input className="input" aria-label="Слово" placeholder="Слово" value={d.word} onChange={(e) => update(d.key, { word: e.target.value })} />

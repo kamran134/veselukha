@@ -32,6 +32,7 @@ import { HistoryRecorder, HistoryStore, type RecordsData } from './history';
 import { DEFAULT_DRAW_TIMING, loadDrawWords, type DrawOptions, type DrawWord } from './games/draw';
 import { DEFAULT_FUNNY_TIMING, loadPrompts, type FunnyOptions, type Prompt } from './games/funny';
 import { DEFAULT_QUIZ_TIMING, loadQuestions, type Question, type QuizOptions } from './games/quiz';
+import { DEFAULT_WHO_TIMING, type WhoOptions } from './games/who';
 import type { Requester } from './room';
 import { DEFAULT_ROOM_TIMING, type Room, type RoomTiming } from './room';
 import { RoomManager } from './roomManager';
@@ -51,6 +52,7 @@ export interface AppOptions {
   funny?: Partial<Omit<FunnyOptions, 'prompts'>>;
   words?: DrawWord[];
   draw?: Partial<Omit<DrawOptions, 'words'>>;
+  who?: Partial<Omit<WhoOptions, 'prompts'>>;
   timing?: Partial<RoomTiming>;
   now?: () => number;
   random?: () => number;
@@ -159,9 +161,11 @@ export function createApp(options: AppOptions = {}): RunningApp {
       quiz: options.questions ?? loadQuestions(),
       funny: options.prompts ?? loadPrompts(),
       draw: options.words ?? loadDrawWords(),
+      who: loadPrompts(contentFile('who.ru')),
       'quiz.az': loadQuestions(contentFile('quiz.az')),
       'funny.az': loadPrompts(contentFile('funny.az')),
       'draw.az': loadDrawWords(contentFile('draw.az')),
+      'who.az': loadPrompts(contentFile('who.az')),
     },
     dataDir: options.dataDir,
     db: options.db,
@@ -202,6 +206,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
     quiz: { ...DEFAULT_QUIZ_TIMING, ...options.quiz, questions: store.get(contentSet('quiz', lang)) },
     funny: { ...DEFAULT_FUNNY_TIMING, ...options.funny, prompts: store.get(contentSet('funny', lang)) },
     draw: { ...DEFAULT_DRAW_TIMING, ...options.draw, words: store.get(contentSet('draw', lang)) },
+    who: { ...DEFAULT_WHO_TIMING, ...options.who, prompts: store.get(contentSet('who', lang)) },
   });
   const timing: RoomTiming = { ...DEFAULT_ROOM_TIMING, ...options.timing };
   const staticDir = options.staticDir ?? path.resolve(import.meta.dirname, '../dist/client');

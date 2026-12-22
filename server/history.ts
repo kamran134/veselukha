@@ -1,4 +1,5 @@
-import type { RecordsResponse, Standing } from '../shared/protocol';
+import { GAME_IDS, type GameId } from '../shared/i18n';
+import type { GameRecords, RecordsResponse, Standing } from '../shared/protocol';
 import type { Db } from './db/db';
 
 /** One finished game, as reported by the room. */
@@ -142,10 +143,11 @@ async function writeGame(db: Db, g: GameSummary): Promise<void> {
 
 // ---- Reading ----
 
-export const RECORD_GAMES = ['quiz', 'funny', 'draw'] as const;
+export const RECORD_GAMES = GAME_IDS;
 export const RECORDS_TOP = 10;
 
-export type RecordsData = Extract<RecordsResponse, { enabled: true }>;
+/** What this server sends: every game is present. */
+export type RecordsData = Extract<RecordsResponse, { enabled: true }> & { games: Record<GameId, GameRecords> };
 
 export interface HistoryGame {
   id: number;
@@ -165,13 +167,13 @@ export class HistoryStore {
     const out: RecordsData = {
       enabled: true,
       totalGames: 0,
-      games: { quiz: { totalGames: 0, top: [] }, funny: { totalGames: 0, top: [] }, draw: { totalGames: 0, top: [] } },
+      games: Object.fromEntries(RECORD_GAMES.map((g) => [g, { totalGames: 0, top: [] }])) as unknown as RecordsData['games'],
     };
     const totals = await this.db.query<{ game: string; n: string | number }>('select game, count(*) as n from games group by game');
     for (const t of totals.rows) {
       const n = Number(t.n);
       out.totalGames += n;
-      if (t.game in out.games) out.games[t.game as keyof RecordsData['games']].totalGames = n;
+      if (t.game in out.games) out.games[t.game as GameId].totalGames = n;
     }
     for (const game of RECORD_GAMES) {
       const rows = await this.db.query<{ name: string; color: string; score: number; finished_at: Date | string }>(

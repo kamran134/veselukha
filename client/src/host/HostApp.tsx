@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { HostState } from '../../../shared/protocol';
+import type { GameHostView, HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRoomConnection } from '../hooks';
 import { getLang, useT } from '../i18n';
 import { leaveRoom, reconnect, request, switchRoom } from '../socket';
 import { HOST_KEY, readHostSession } from '../storage';
-import { Reconnecting } from '../ui';
+import { Reconnecting, ReloadNotice } from '../ui';
 import { DrawHost } from './DrawHost';
 import { useHostFx } from './fx';
 import { SoundButton } from './SoundButton';
 import { Lobby } from './Lobby';
 import { FunnyHost } from './FunnyHost';
 import { QuizHost } from './QuizHost';
+import { WhoHost } from './WhoHost';
 
 const BANNER_MS = 15_000;
+
+function GameScreen({ state, game }: { state: HostState; game: GameHostView }) {
+  switch (game.game) {
+    case 'quiz':
+      return <QuizHost state={state} game={game} />;
+    case 'funny':
+      return <FunnyHost state={state} game={game} />;
+    case 'draw':
+      return <DrawHost state={state} game={game} />;
+    case 'who':
+      return <WhoHost state={state} game={game} />;
+    default:
+      return <ReloadNotice />;
+  }
+}
 
 export function HostApp() {
   const t = useT();
@@ -77,12 +93,8 @@ export function HostApp() {
   return (
     <main className={`host theme-${theme}`}>
       {bg?.url ? <div className="host-bg" style={{ backgroundImage: `url("${bg.url}")` }} aria-hidden="true" /> : null}
-      {state?.game?.game === 'quiz' ? (
-        <QuizHost state={state} game={state.game} />
-      ) : state?.game?.game === 'funny' ? (
-        <FunnyHost state={state} game={state.game} />
-      ) : state?.game?.game === 'draw' ? (
-        <DrawHost state={state} game={state.game} />
+      {state?.game ? (
+        <GameScreen state={state} game={state.game} />
       ) : state ? (
         <Lobby state={state} />
       ) : (

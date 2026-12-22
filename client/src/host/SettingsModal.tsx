@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CustomGame, CustomIssue, CustomMode, HostState } from '../../../shared/protocol';
+import { CUSTOM_GAMES, CUSTOM_MIN_ONLY, type CustomGame, type CustomIssue, type CustomMode, type HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useT } from '../i18n';
 import { request } from '../socket';
-
-const GAMES: CustomGame[] = ['quiz', 'funny', 'draw'];
-
-const MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20 };
 
 interface Draft {
   text: string;
@@ -21,11 +17,12 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(document.activeElement);
   // Drafts start from what the room already has; later state updates must not overwrite what is being typed.
-  const [drafts, setDrafts] = useState<Record<CustomGame, Draft>>(() => ({
-    quiz: { text: state.custom.quiz?.text ?? '', mode: state.custom.quiz?.mode ?? 'mix' },
-    funny: { text: state.custom.funny?.text ?? '', mode: state.custom.funny?.mode ?? 'mix' },
-    draw: { text: state.custom.draw?.text ?? '', mode: state.custom.draw?.mode ?? 'mix' },
-  }));
+  const [drafts, setDrafts] = useState(
+    () =>
+      Object.fromEntries(
+        CUSTOM_GAMES.map((g) => [g, { text: state.custom[g]?.text ?? '', mode: state.custom[g]?.mode ?? 'mix' }]),
+      ) as Record<CustomGame, Draft>,
+  );
   const [game, setGame] = useState<CustomGame>('quiz');
   const [notice, setNotice] = useState<Partial<Record<CustomGame, Notice>>>({});
   const [busy, setBusy] = useState(false);
@@ -130,7 +127,7 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
           <section className="modal-col">
             <h3>{t.settings.ownTitle}</h3>
             <div className="tabs" role="tablist">
-              {GAMES.map((id) => (
+              {CUSTOM_GAMES.map((id) => (
                 <button
                   key={id}
                   type="button"
@@ -161,7 +158,7 @@ export function SettingsModal({ state, onClose }: { state: HostState; onClose: (
             <div className="mode" role="radiogroup" aria-label={t.settings.mode}>
               <label>
                 <input type="radio" name={`mode-${game}`} checked={draft.mode === 'only'} onChange={() => setDraft({ mode: 'only' })} /> {t.settings.only}
-                <span className="muted small"> {t.settings.min(MIN_ONLY[game])}</span>
+                <span className="muted small"> {t.settings.min(CUSTOM_MIN_ONLY[game])}</span>
               </label>
               <label>
                 <input type="radio" name={`mode-${game}`} checked={draft.mode === 'mix'} onChange={() => setDraft({ mode: 'mix' })} /> {t.settings.mix}

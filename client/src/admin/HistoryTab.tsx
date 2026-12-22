@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { GAME_IDS, GAME_TEXT } from '../../../shared/i18n';
 import { api, errorMessage } from './api';
 
 interface GameRow {
@@ -17,7 +18,7 @@ interface Page {
   hasMore: boolean;
 }
 
-const TITLES: Record<string, string> = { quiz: 'Викторина', funny: 'Смешные ответы', draw: 'Рисовалка' };
+const TITLES: Record<string, string> = Object.fromEntries(GAME_IDS.map((id) => [id, GAME_TEXT.ru[id].title]));
 const PAGE = 50;
 
 function when(iso: string): string {

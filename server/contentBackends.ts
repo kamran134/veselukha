@@ -2,15 +2,16 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Lang } from '../shared/i18n';
+import { CONTENT_KINDS, type ContentKind } from '../shared/protocol';
 import type { Db } from './db/db';
 
-export type ContentKind = 'quiz' | 'funny' | 'draw';
+export type { ContentKind };
 /**
  * A stored list: the plain name is the Russian one (data saved before there were languages stays valid, and the
  * previous version of the server ignores the names it does not know).
  */
 export type ContentSetName = ContentKind | `${ContentKind}.az`;
-export const CONTENT_SETS: readonly ContentSetName[] = ['quiz', 'funny', 'draw', 'quiz.az', 'funny.az', 'draw.az'];
+export const CONTENT_SETS: readonly ContentSetName[] = [...CONTENT_KINDS, ...CONTENT_KINDS.map((k) => `${k}.az` as const)];
 
 export function contentSet<K extends ContentKind>(kind: K, lang: Lang): K | `${K}.az` {
   return lang === 'az' ? `${kind}.az` : kind;

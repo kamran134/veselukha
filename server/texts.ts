@@ -19,8 +19,8 @@ export interface ServerText {
   tooFew(game: CustomGame, min: number): string;
 }
 
-const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов' };
-const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz' };
+const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов', who: 'вопросов' };
+const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz', who: 'sual' };
 
 export const SERVER_TEXT: Record<Lang, ServerText> = {
   ru: {

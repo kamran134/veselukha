@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { DEFAULT_LANG, THEME_NAMES, foldName, type Lang } from '../shared/i18n';
 import {
+  CUSTOM_GAMES,
   DEFAULT_BACKGROUND,
   MAX_PLAYERS,
   THEMES,
@@ -20,6 +21,7 @@ import { CUSTOM_MIN_ONLY, combineContent, parseCustom, tooFewMessage, type Custo
 import { findGame, listGames } from './games/registry';
 import { computeStandings } from './games/shared';
 import { SERVER_TEXT } from './texts';
+import { CONTENT_FIELD } from './games/types';
 import type { GameSummary } from './history';
 import type { Cancel, Game, GameOptions, InputResult, Schedule } from './games/types';
 
@@ -105,7 +107,7 @@ export class Room {
   private game: Game | null = null;
   private readonly memory: Record<string, unknown> = {};
   private disposed = false;
-  private readonly own: { [G in CustomGame]: OwnContent<G> | null } = { quiz: null, funny: null, draw: null };
+  private readonly own = Object.fromEntries(CUSTOM_GAMES.map((g) => [g, null])) as { [G in CustomGame]: OwnContent<G> | null };
   private background: string = DEFAULT_BACKGROUND;
   private gameId: string | null = null;
   private gameStartedAt = 0;
@@ -348,12 +350,16 @@ export class Room {
   /** The permanent lists as they are right now, plus or replaced by what the host entered for this room. */
   private optionsWithOwnContent(): GameOptions {
     const base = this.deps.gameOptions(this.lang);
-    const { quiz, funny, draw } = this.own;
-    return {
-      quiz: quiz ? { ...base.quiz, questions: combineContent('quiz', base.quiz.questions, quiz.items, quiz.mode) } : base.quiz,
-      funny: funny ? { ...base.funny, prompts: combineContent('funny', base.funny.prompts, funny.items, funny.mode) } : base.funny,
-      draw: draw ? { ...base.draw, words: combineContent('draw', base.draw.words, draw.items, draw.mode) } : base.draw,
-    };
+    const out: Record<string, object> = { ...base };
+    for (const game of CUSTOM_GAMES) {
+      const own = this.own[game] as OwnContent | null;
+      if (!own) continue;
+      const field = CONTENT_FIELD[game];
+      type Item = CustomItems[CustomGame][number];
+      const permanent = (base[game] as unknown as Record<string, Item[]>)[field]!;
+      out[game] = { ...base[game], [field]: combineContent<Item>(game, permanent, own.items, own.mode) };
+    }
+    return out as unknown as GameOptions;
   }
 
   // ---- Room language, content and background ----
@@ -469,11 +475,7 @@ export class Room {
       ...this.base(true),
       joinUrl: `${this.deps.baseUrl()}/?code=${this.code}${this.lang === DEFAULT_LANG ? '' : `&lang=${this.lang}`}`,
       game: this.game?.hostView() ?? null,
-      custom: {
-        quiz: this.customView('quiz'),
-        funny: this.customView('funny'),
-        draw: this.customView('draw'),
-      },
+      custom: Object.fromEntries(CUSTOM_GAMES.map((g) => [g, this.customView(g)])),
       background: this.background,
       backgrounds: this.allBackgrounds(),
     };

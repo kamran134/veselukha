@@ -50,6 +50,18 @@ export function Reconnecting({ closedByServer }: { closedByServer?: boolean }) {
   );
 }
 
+/** Shown for a game this version of the client does not know (the server was updated). */
+export function ReloadNotice() {
+  const t = useT();
+  return (
+    <div className="center">
+      <button type="button" className="btn btn-big" onClick={() => location.reload()}>
+        {t.common.reload}
+      </button>
+    </div>
+  );
+}
+
 /** Number of hidden letters in a word pattern such as "___ __". */
 export function letterCount(pattern: string | null): number {
   return (pattern ?? '').split('_').length - 1;

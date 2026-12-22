@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LANGS, type Lang } from './i18n';
+import { LANGS, type GameId, type Lang } from './i18n';
 
 export const MAX_PLAYERS = 10;
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPRSTUVWXYZ';
@@ -94,8 +94,15 @@ export const gameInputSchema = z.object({ payload: z.unknown() });
 
 // ---- Room content and background (host only) ----
 
-export const CUSTOM_GAMES = ['quiz', 'funny', 'draw'] as const;
-export type CustomGame = (typeof CUSTOM_GAMES)[number];
+/** Games with an editable content list; the game id is also the name of the list. */
+export const CONTENT_KINDS = ['quiz', 'funny', 'draw', 'who'] as const;
+export type ContentKind = (typeof CONTENT_KINDS)[number];
+/** Smallest saved set in the admin page, so a game always has enough material. */
+export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20, who: 10 };
+export const CUSTOM_GAMES = CONTENT_KINDS;
+export type CustomGame = ContentKind;
+/** Smallest number of room items for the "only mine" mode. */
+export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20, who: 5 };
 export const CUSTOM_MODES = ['only', 'mix'] as const;
 export type CustomMode = (typeof CUSTOM_MODES)[number];
 export const CUSTOM_TEXT_MAX = 60_000;
@@ -147,6 +154,8 @@ export const funnyInputSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('vote'), ids: z.array(z.number().int().min(0).max(1000)).min(1).max(20) }),
 ]);
+
+export const whoInputSchema = z.object({ type: z.literal('vote'), playerId: z.string().min(1).max(64) });
 
 // ---- Drawing game input ----
 
@@ -407,8 +416,63 @@ export interface DrawPlayerView extends DrawBase {
   standings: Standing[];
 }
 
-export type GameHostView = QuizHostView | FunnyHostView | DrawHostView;
-export type GamePlayerView = QuizPlayerView | FunnyPlayerView | DrawPlayerView;
+// ---- Who of us ----
+
+export type WhoPhase = 'vote' | 'reveal' | 'scoreboard' | 'final';
+/** `split`: nobody got two votes. `nobody`: no votes at all. */
+export type WhoOutcome = 'chosen' | 'split' | 'nobody';
+
+interface WhoBase {
+  game: 'who';
+  phase: WhoPhase;
+  index: number; // 1-based
+  total: number;
+  remainingMs: number;
+  durationMs: number;
+  /** Present in the vote and reveal phases. */
+  prompt: string | null;
+  standings: Standing[];
+}
+
+/** The prompt where a player got the most votes. */
+export interface WhoTitle {
+  playerId: string;
+  prompt: string;
+  votes: number;
+}
+
+export interface WhoHostView extends WhoBase {
+  /** Ids of players who have voted (vote phase only; not for whom). */
+  voted: string[];
+  reveal: {
+    outcome: WhoOutcome;
+    chosen: string[];
+    /** Players with votes, most votes first. */
+    results: { playerId: string; voterIds: string[] }[];
+    /** Points each voter of a chosen player got (0, 100 or 200). */
+    points: number;
+  } | null;
+  /** Final phase only: one entry for each player who was ever chosen. */
+  titles: WhoTitle[];
+}
+
+export interface WhoPlayerView extends WhoBase {
+  /** The recipient's own vote only. */
+  myVote: string | null;
+  reveal: {
+    outcome: WhoOutcome;
+    chosen: string[];
+    /** Votes the recipient received. */
+    votes: number;
+    gained: number;
+  } | null;
+  /** Final phase only: the recipient's own title. */
+  title: WhoTitle | null;
+  me: { score: number; place: number };
+}
+
+export type GameHostView = QuizHostView | FunnyHostView | DrawHostView | WhoHostView;
+export type GamePlayerView = QuizPlayerView | FunnyPlayerView | DrawPlayerView | WhoPlayerView;
 
 interface BaseState {
   code: string;
@@ -439,7 +503,8 @@ export interface HostState extends BaseState {
   role: 'host';
   joinUrl: string;
   game: GameHostView | null;
-  custom: Record<CustomGame, CustomView | null>;
+  /** A key may be missing while the client talks to a server of the previous version. */
+  custom: Partial<Record<CustomGame, CustomView | null>>;
   background: string;
   backgrounds: BackgroundInfo[];
 }
@@ -462,10 +527,16 @@ export interface RecordEntry {
   date: string;
 }
 
+export interface GameRecords {
+  totalGames: number;
+  top: RecordEntry[];
+}
+
 export type RecordsResponse =
   | { enabled: false }
   | {
       enabled: true;
       totalGames: number;
-      games: Record<'quiz' | 'funny' | 'draw', { totalGames: number; top: RecordEntry[] }>;
+      /** A key may be missing while the client talks to a server of the previous version. */
+      games: Partial<Record<GameId, GameRecords>>;
     };

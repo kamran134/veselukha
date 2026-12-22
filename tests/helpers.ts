@@ -2,6 +2,7 @@ import type { GameContext, GamePlayer } from '../server/games/types';
 import type { DrawOptions, DrawWord } from '../server/games/draw';
 import type { FunnyOptions, Prompt } from '../server/games/funny';
 import type { Question, QuizOptions } from '../server/games/quiz';
+import type { WhoOptions } from '../server/games/who';
 
 export class FakeClock {
   t = 1_000_000;
@@ -70,6 +71,15 @@ export const FUNNY_OPTS = (prompts: Prompt[], rounds = 3): FunnyOptions => ({
   writeMs: 60_000,
   voteMs: 30_000,
   revealMs: 10_000,
+  scoreboardMs: 5_000,
+});
+
+export const WHO_OPTS = (prompts: Prompt[], rounds = 10): WhoOptions => ({
+  prompts,
+  rounds,
+  scoreboardAfter: 5,
+  voteMs: 20_000,
+  revealMs: 7_000,
   scoreboardMs: 5_000,
 });
 

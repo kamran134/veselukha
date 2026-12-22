@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../../../shared/i18n';
-import { MAX_PLAYERS, type HostState } from '../../../shared/protocol';
+import { MAX_PLAYERS, type CustomGame, type HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { chooseLang, setLang, useT } from '../i18n';
 import { LangSwitch } from '../LangSwitch';
@@ -78,31 +78,26 @@ export function Lobby({ state }: { state: HostState }) {
           </div>
         </div>
         <div className="games">
-          {state.games.map((g) => (
-            <div key={g.id} className={`game-card${g.enabled ? '' : ' game-off'}`}>
-              <h2>{g.title}</h2>
-              <p className="game-desc">{g.description}</p>
-              {g.id in state.custom && state.custom[g.id as keyof typeof state.custom] ? (
-                <p className="custom-note">
-                  {t.lobby.own(state.custom[g.id as keyof typeof state.custom]!.count, state.custom[g.id as keyof typeof state.custom]!.mode === 'mix')}
-                </p>
-              ) : null}
-              {g.enabled ? (
-                <>
-                  <button className="btn btn-big" disabled={!g.canStart} onClick={() => void start(g.id)}>
+          {state.games.map((g) => {
+            const own = state.custom[g.id as CustomGame];
+            return (
+              <div key={g.id} className={`game-card${g.enabled ? '' : ' game-off'}`}>
+                <h2>{g.title}</h2>
+                <div className="game-info">
+                  <p className="game-desc">{g.description}</p>
+                  {own ? <p className="custom-note">{t.lobby.own(own.count, own.mode === 'mix')}</p> : null}
+                </div>
+                <p className={`need${connectedCount < g.minPlayers ? ' need-more' : ''}`}>{t.lobby.fromPlayers(g.minPlayers)}</p>
+                {g.enabled ? (
+                  <button className="btn" disabled={!g.canStart} onClick={() => void start(g.id)}>
                     {t.common.start}
                   </button>
-                  {connectedCount < g.minPlayers ? (
-                    <p className="need">
-                      {t.common.needPlayers(g.minPlayers)}
-                    </p>
-                  ) : null}
-                </>
-              ) : (
-                <span className="soon">{t.common.soon}</span>
-              )}
-            </div>
-          ))}
+                ) : (
+                  <span className="soon">{t.common.soon}</span>
+                )}
+              </div>
+            );
+          })}
         </div>
         <p className="hint">
           {error ??

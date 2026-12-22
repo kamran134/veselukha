@@ -14,7 +14,7 @@ import { buildBankIndex, classifyGuess, loadDrawWords, normalizeGuess } from '..
 import { loadPrompts } from '../server/games/funny';
 import { loadQuestions } from '../server/games/quiz';
 import { DEFAULT_ROOM_TIMING, Room } from '../server/room';
-import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded } from './helpers';
+import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded } from './helpers';
 
 const CYRILLIC = /[А-Яа-яЁё]/;
 const content = (name: string) => path.resolve(import.meta.dirname, `../server/content/${name}.json`);
@@ -48,13 +48,14 @@ describe('Azerbaijani content', () => {
   const quiz = loadQuestions(content('quiz.az'));
   const funny = loadPrompts(content('funny.az'));
   const draw = loadDrawWords(content('draw.az'));
+  const who = loadPrompts(content('who.az'));
 
   it('is large enough, unique and has no Cyrillic', () => {
     expect(quiz.length).toBeGreaterThanOrEqual(60);
     expect(funny.length).toBeGreaterThanOrEqual(50);
     expect(draw.length).toBeGreaterThanOrEqual(100);
     expect(new Set(quiz.map((q) => q.question)).size).toBe(quiz.length);
-    expect(JSON.stringify([quiz, funny, draw])).not.toMatch(CYRILLIC);
+    expect(JSON.stringify([quiz, funny, draw, who])).not.toMatch(CYRILLIC);
   });
 
   it('never accepts the name of one word for another', () => {
@@ -101,7 +102,7 @@ describe('room language', () => {
         timing: DEFAULT_ROOM_TIMING,
         gameOptions: (l) => {
           asked.push(l);
-          return { quiz: QUIZ_OPTS(fakeQuestions(12)), funny: FUNNY_OPTS(fakePrompts(12)), draw: DRAW_OPTS(fakeWords(22)) };
+          return { quiz: QUIZ_OPTS(fakeQuestions(12)), funny: FUNNY_OPTS(fakePrompts(12)), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)) };
         },
         baseUrl: () => 'http://x',
         onExpire: () => {},
@@ -167,6 +168,7 @@ describe('content per language', () => {
     quiz: fakeQuestions(12),
     funny: fakePrompts(12),
     draw: fakeWords(22),
+    who: fakePrompts(12),
     'funny.az': fakePrompts(7),
   });
   const items = Array.from({ length: 6 }, (_, i) => ({ text: `Tapşırıq ${i}` }));

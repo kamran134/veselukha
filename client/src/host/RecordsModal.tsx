@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { GAME_IDS, type GameId } from '../../../shared/i18n';
 import type { RecordsResponse } from '../../../shared/protocol';
 import { useT } from '../i18n';
-import { fetchRecords, formatDate, type RecordGame } from './records';
+import { fetchRecords, formatDate } from './records';
 
-const COLUMNS: RecordGame[] = ['quiz', 'funny', 'draw'];
-
-/** Top 10 of all time for every game. Opened from the lobby. */
+/** Top 10 of all time, one game at a time. Opened from the lobby. */
 export function RecordsModal({ onClose }: { onClose: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(document.activeElement);
   const [data, setData] = useState<RecordsResponse | null | undefined>(undefined);
+
+  const [game, setGame] = useState<GameId>(GAME_IDS[0]);
+  const top = data?.enabled ? (data.games[game]?.top ?? []) : [];
 
   useEffect(() => {
     dialog.current?.focus();
@@ -43,33 +45,34 @@ export function RecordsModal({ onClose }: { onClose: () => void }) {
         {data === null ? <p className="error">{t.records.failed}</p> : null}
         {data && !data.enabled ? <p className="muted">{t.records.disabled}</p> : null}
         {data?.enabled ? (
-          <div className="records-cols">
-            {COLUMNS.map((id) => {
-              const top = data.games[id].top;
-              return (
-                <section key={id} className="modal-col">
-                  <h3>{t.games[id]}</h3>
-                  {top.length === 0 ? (
-                    <p className="muted">{t.records.empty}</p>
-                  ) : (
-                    <ol className="records">
-                      {top.map((e, i) => (
-                        <li key={`${i}-${e.name}-${e.date}`}>
-                          <span className="rec-place">{i + 1}</span>
-                          <span className="rec-name">
-                            <i className="dot" style={{ background: e.color }} />
-                            {e.name}
-                          </span>
-                          <b className="rec-score">{e.score}</b>
-                          <span className="rec-date muted">{formatDate(e.date)}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </section>
-              );
-            })}
-          </div>
+          <>
+            <div className="tabs" role="tablist">
+              {GAME_IDS.map((id) => (
+                <button key={id} type="button" role="tab" aria-selected={id === game} className={`tab${id === game ? ' on' : ''}`} onClick={() => setGame(id)}>
+                  {t.games[id]}
+                </button>
+              ))}
+            </div>
+            <section className="records-one" role="tabpanel">
+              {top.length === 0 ? (
+                <p className="muted">{t.records.empty}</p>
+              ) : (
+                <ol className="records">
+                  {top.map((e, i) => (
+                    <li key={`${i}-${e.name}-${e.date}`}>
+                      <span className="rec-place">{i + 1}</span>
+                      <span className="rec-name">
+                        <i className="dot" style={{ background: e.color }} />
+                        {e.name}
+                      </span>
+                      <b className="rec-score">{e.score}</b>
+                      <span className="rec-date muted">{formatDate(e.date)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          </>
         ) : null}
       </div>
     </div>

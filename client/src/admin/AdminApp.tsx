@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { GAME_TEXT } from '../../../shared/i18n';
+import { CONTENT_KINDS } from '../../../shared/protocol';
 import { ApiError, api, errorMessage } from './api';
 import { BackgroundsTab } from './BackgroundsTab';
 import { ContentEditor, type ContentKind, type ContentSet } from './ContentEditor';
@@ -8,12 +10,11 @@ import './admin.css';
 type Phase = 'loading' | 'disabled' | 'login' | 'ready' | 'offline';
 type Tab = ContentKind | 'backgrounds' | 'history';
 
-const SETS: ContentSet[] = ['quiz', 'funny', 'draw', 'quiz.az', 'funny.az', 'draw.az'];
+const SETS: ContentSet[] = [...CONTENT_KINDS, ...CONTENT_KINDS.map((k) => `${k}.az` as const)];
+const isContent = (tab: Tab): boolean => (CONTENT_KINDS as readonly string[]).includes(tab);
 
 const TABS: { id: Tab; title: string }[] = [
-  { id: 'quiz', title: 'Викторина' },
-  { id: 'funny', title: 'Смешные ответы' },
-  { id: 'draw', title: 'Рисовалка' },
+  ...CONTENT_KINDS.map((id) => ({ id, title: GAME_TEXT.ru[id].title })),
   { id: 'backgrounds', title: 'Фоны' },
   { id: 'history', title: 'История' },
 ];
@@ -95,7 +96,7 @@ export function AdminApp() {
               </button>
             ))}
           </div>
-          {tab === 'quiz' || tab === 'funny' || tab === 'draw' ? (
+          {isContent(tab) ? (
             <div className="tabs" role="group" aria-label="Язык набора">
               {(['ru', 'az'] as const).map((l) => (
                 <button key={l} type="button" aria-pressed={lang === l} className={`tab${lang === l ? ' on' : ''}`} onClick={() => setLang(l)}>

@@ -1,7 +1,8 @@
-import type { ErrorCode, GameHostView, GamePlayerView } from '../../shared/protocol';
+import type { ContentKind, ErrorCode, GameHostView, GamePlayerView } from '../../shared/protocol';
 import type { DrawOptions } from './draw';
 import type { FunnyOptions } from './funny';
 import type { QuizOptions } from './quiz';
+import type { WhoOptions } from './who';
 
 export type Cancel = () => void;
 export type Schedule = (fn: () => void, ms: number) => Cancel;
@@ -43,4 +44,13 @@ export interface GameOptions {
   quiz: QuizOptions;
   funny: FunnyOptions;
   draw: DrawOptions;
+  who: WhoOptions;
 }
+
+/** Where each game keeps its content list inside its options. */
+export const CONTENT_FIELD = {
+  quiz: 'questions',
+  funny: 'prompts',
+  draw: 'words',
+  who: 'prompts',
+} as const satisfies { [K in ContentKind]: keyof GameOptions[K] };

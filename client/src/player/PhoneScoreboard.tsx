@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { PlayerState, Standing } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useT } from '../i18n';
@@ -11,11 +11,14 @@ export function PhoneScoreboard({
   phase,
   me,
   standings,
+  children,
 }: {
   state: PlayerState;
   phase: 'scoreboard' | 'final';
   me: { score: number; place: number };
   standings: Standing[];
+  /** Game-specific summary shown above the table. */
+  children?: ReactNode;
 }) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +28,7 @@ export function PhoneScoreboard({
       <p className="hint">
         {t.common.yourPlace(me.place, me.score)}
       </p>
+      {children}
       <ol className="standings phone-standings">
         {standings.map((r) => (
           <li key={r.id} className={r.id === state.you.id ? 'mine' : ''}>

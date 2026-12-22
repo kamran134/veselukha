@@ -288,6 +288,8 @@ export function isTimed(g: GameHostView): boolean {
       return g.phase === 'write' || g.phase === 'vote';
     case 'draw':
       return g.phase === 'draw' || g.phase === 'guess';
+    case 'who':
+      return g.phase === 'vote';
   }
 }
 
@@ -319,6 +321,8 @@ function actedCount(g: GameHostView): number {
       return g.phase === 'write' ? g.submitted.length : g.phase === 'vote' ? g.voted.length : 0;
     case 'draw':
       return g.phase === 'draw' ? g.finished.length : 0;
+    case 'who':
+      return g.phase === 'vote' ? g.voted.length : 0;
   }
 }
 

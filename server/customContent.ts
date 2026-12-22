@@ -1,5 +1,5 @@
 import { DEFAULT_LANG, type Lang } from '../shared/i18n';
-import type { CustomGame, CustomIssue, CustomMode } from '../shared/protocol';
+import { CUSTOM_MIN_ONLY, type CustomGame, type CustomIssue, type CustomMode } from '../shared/protocol';
 import { normalizeGuess, type DrawWord } from './games/draw';
 import type { Prompt } from './games/funny';
 import type { Question } from './games/quiz';
@@ -11,14 +11,16 @@ export const CUSTOM_MAX_LINE = 300;
 export const DRAW_WORD_MAX = 30;
 export const DRAW_ALIASES_MAX = 6;
 
-/** Smallest number of room items for the "only mine" mode, so the game always has enough material. */
-export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20 };
+export { CUSTOM_MIN_ONLY };
 
 export interface CustomItems {
   quiz: Question[];
   funny: Prompt[];
   draw: DrawWord[];
+  who: Prompt[];
 }
+
+type Item<G extends CustomGame = CustomGame> = CustomItems[G][number];
 
 export type ParseResult<G extends CustomGame> = { ok: true; items: CustomItems[G] } | { ok: false; issues: CustomIssue[] };
 
@@ -86,7 +88,7 @@ function parseQuiz(lines: { n: number; text: string }[], issues: CustomIssue[], 
   return items;
 }
 
-function parseFunny(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): Prompt[] {
+const parsePrompts = (game: CustomGame) => (lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): Prompt[] => {
   const items: Prompt[] = [];
   const seen = new Set<string>();
   for (const { n, text } of lines) {
@@ -96,10 +98,10 @@ function parseFunny(lines: { n: number; text: string }[], issues: CustomIssue[],
       continue;
     }
     seen.add(key);
-    items.push({ id: `r-funny-${n}`, text });
+    items.push({ id: `r-${game}-${n}`, text });
   }
   return items;
-}
+};
 
 function parseDraw(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): DrawWord[] {
   const items: DrawWord[] = [];
@@ -128,11 +130,18 @@ function parseDraw(lines: { n: number; text: string }[], issues: CustomIssue[], 
   return items;
 }
 
+const PARSERS: { [G in CustomGame]: (lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText) => CustomItems[G] } = {
+  quiz: parseQuiz,
+  funny: parsePrompts('funny'),
+  draw: parseDraw,
+  who: parsePrompts('who'),
+};
+
 /** Parses the text of one game, one item per line. Nothing is returned unless every line is valid. */
 export function parseCustom<G extends CustomGame>(game: G, text: string, lang: Lang = DEFAULT_LANG): ParseResult<G> {
   const t = SERVER_TEXT[lang];
   const { lines, issues } = contentLines(text, t);
-  const items = (game === 'quiz' ? parseQuiz(lines, issues, t) : game === 'funny' ? parseFunny(lines, issues, t) : parseDraw(lines, issues, t)) as CustomItems[G];
+  const items = PARSERS[game](lines, issues, t) as CustomItems[G];
   if (issues.length) return { ok: false, issues: issues.sort((a, b) => a.line - b.line) };
   return { ok: true, items };
 }
@@ -142,28 +151,33 @@ export function tooFewMessage(game: CustomGame, lang: Lang = DEFAULT_LANG): stri
   return SERVER_TEXT[lang].tooFew(game, CUSTOM_MIN_ONLY[game]);
 }
 
-function textKey(game: CustomGame, item: Question | Prompt | DrawWord): string {
-  if (game === 'quiz') return (item as Question).question.trim().toLowerCase();
-  if (game === 'funny') return (item as Prompt).text.trim().toLowerCase();
-  return normalizeGuess((item as DrawWord).word);
-}
+const promptKey = (p: Prompt) => p.text.trim().toLowerCase();
+
+/** What makes two items of a list the same one. */
+const TEXT_KEYS: { [G in CustomGame]: (item: Item<G>) => string } = {
+  quiz: (q) => q.question.trim().toLowerCase(),
+  funny: promptKey,
+  draw: (w) => normalizeGuess(w.word),
+  who: promptKey,
+};
 
 /**
  * The list a game starts with: the room's own items alone, or after the permanent ones. In the mixed list
  * a room item is dropped when it repeats a permanent one, and its id is changed when it collides with one.
  */
-export function combineContent<T extends Question | Prompt | DrawWord>(
+export function combineContent<T extends Item>(
   game: CustomGame,
   permanent: readonly T[],
   own: readonly T[],
   mode: CustomMode,
 ): T[] {
   if (mode === 'only') return [...own];
+  const textKey = TEXT_KEYS[game] as (item: Item) => string;
   const ids = new Set(permanent.map((i) => i.id));
-  const texts = new Set(permanent.map((i) => textKey(game, i)));
+  const texts = new Set(permanent.map(textKey));
   const extra: T[] = [];
   for (const item of own) {
-    if (texts.has(textKey(game, item))) continue;
+    if (texts.has(textKey(item))) continue;
     let id = item.id;
     while (ids.has(id)) id = `r-${id}`;
     ids.add(id);

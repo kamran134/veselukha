@@ -1,28 +1,29 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { CONTENT_KINDS, MIN_ITEMS } from '../shared/protocol';
 import { CONTENT_SETS, FileContentBackend, PgContentBackend, splitSet, type ContentBackend, type ContentKind, type ContentSetName } from './contentBackends';
 import type { Db } from './db/db';
 import { drawWordsSchema, normalizeGuess, type DrawWord } from './games/draw';
 import { promptsSchema, type Prompt } from './games/funny';
 import { questionsSchema, type Question } from './games/quiz';
+import type { Lang } from '../shared/i18n';
 import { SERVER_TEXT } from './texts';
 
-export { CONTENT_SETS };
+export { CONTENT_SETS, MIN_ITEMS };
 export type ContentSet = ContentSetName;
 
 interface RuItems {
   quiz: Question[];
   funny: Prompt[];
   draw: DrawWord[];
+  who: Prompt[];
 }
 export type ContentItems = RuItems & { [K in ContentKind as `${K}.az`]: RuItems[K] };
 /** A missing Azerbaijani list falls back to the Russian one. */
 export type BuiltinItems = RuItems & Partial<ContentItems>;
 
 export const MAX_ITEMS = 2000;
-/** Smallest saved set, so a game always has enough material. */
-export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20 };
 
 /** `index` is the position of the bad item; -1 means the list as a whole. */
 export interface ItemIssue {
@@ -42,7 +43,7 @@ export interface ContentStoreOptions {
   db?: Db;
 }
 
-const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema } as const;
+const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema, who: promptsSchema } as const;
 
 /** Creates the data directory when missing and fails with a clear message when it is not writable. */
 export function ensureDataDir(dir: string): void {
@@ -72,8 +73,8 @@ export class ContentStore {
   /** With `db` call `init()` before use: it loads the sets (and imports old files) asynchronously. */
   constructor(private readonly options: ContentStoreOptions) {
     this.warn = options.warn ?? ((m: string) => console.warn(m));
-    const { quiz, funny, draw } = options.builtin;
-    this.builtin = { 'quiz.az': quiz, 'funny.az': funny, 'draw.az': draw, ...options.builtin };
+    const fallback = Object.fromEntries(CONTENT_KINDS.map((k) => [`${k}.az`, options.builtin[k]]));
+    this.builtin = { ...fallback, ...options.builtin } as ContentItems;
     this.lists = { ...this.builtin };
     this.fileDir = options.dataDir ? path.join(options.dataDir, 'content') : null;
     if (options.db) {
@@ -244,6 +245,79 @@ function generateId(set: ContentSet, used: Set<string>): string {
   return id;
 }
 
+interface CheckContext {
+  issues: ItemIssue[];
+  index: number;
+  lang: Lang;
+  /** Keys of the texts seen earlier in the list, to report duplicates. */
+  seenText: Set<string>;
+}
+
+/** Checks one item sent by the admin page and returns its fields without the id. Problems go to `ctx.issues`. */
+type ItemCheck = (raw: Record<string, unknown>, ctx: CheckContext) => Record<string, unknown>;
+
+const checkQuestion: ItemCheck = (raw, { issues, index, lang, seenText }) => {
+  const question = str(raw, 'question', 'Вопрос', 300, issues, index);
+  const category = str(raw, 'category', 'Категория', 40, issues, index, true) ?? SERVER_TEXT[lang].ownCategory;
+  const fact = str(raw, 'fact', 'Факт', 400, issues, index, true);
+  const options: string[] = [];
+  if (!Array.isArray(raw.options) || raw.options.length !== 4) {
+    issues.push({ index, field: 'options', message: 'Нужно ровно 4 варианта ответа.' });
+  } else {
+    raw.options.forEach((_, k) => {
+      const o = str({ v: (raw.options as unknown[])[k] }, 'v', `Ответ ${k + 1}`, 200, issues, index);
+      if (o !== undefined) options.push(o);
+    });
+    if (options.length === 4 && new Set(options.map((o) => o.toLowerCase())).size !== 4) {
+      issues.push({ index, field: 'options', message: 'Варианты ответа не должны повторяться.' });
+    }
+  }
+  const ci = raw.correctIndex;
+  if (typeof ci !== 'number' || !Number.isInteger(ci) || ci < 0 || ci > 3) {
+    issues.push({ index, field: 'correctIndex', message: 'Отметьте правильный ответ.' });
+  }
+  if (question !== undefined) {
+    const key = question.toLowerCase();
+    if (seenText.has(key)) issues.push({ index, field: 'question', message: 'Такой вопрос уже есть в списке.' });
+    seenText.add(key);
+  }
+  return { category, question, options, correctIndex: ci, ...(fact ? { fact } : {}) };
+};
+
+const checkPrompt: ItemCheck = (raw, { issues, index, seenText }) => {
+  const text = str(raw, 'text', 'Задание', 300, issues, index);
+  if (text !== undefined) {
+    const key = text.toLowerCase();
+    if (seenText.has(key)) issues.push({ index, field: 'text', message: 'Такое задание уже есть в списке.' });
+    seenText.add(key);
+  }
+  return { text };
+};
+
+const checkWord: ItemCheck = (raw, { issues, index, seenText }) => {
+  const word = str(raw, 'word', 'Слово', 30, issues, index);
+  const aliases: string[] = [];
+  if (raw.aliases !== undefined && raw.aliases !== null) {
+    if (!Array.isArray(raw.aliases) || raw.aliases.length > 8) {
+      issues.push({ index, field: 'aliases', message: 'Синонимов не больше 8.' });
+    } else {
+      for (const a of raw.aliases) {
+        const t = str({ v: a }, 'v', 'Синоним', 30, issues, index, true);
+        if (t !== undefined) aliases.push(t);
+      }
+    }
+  }
+  if (word !== undefined) {
+    const key = normalizeGuess(word);
+    if (!key) issues.push({ index, field: 'word', message: 'Слово: в нём нет букв.' });
+    else if (seenText.has(key)) issues.push({ index, field: 'word', message: 'Такое слово уже есть в списке.' });
+    seenText.add(key);
+  }
+  return { word, ...(aliases.length ? { aliases } : {}) };
+};
+
+const CHECKS: Record<ContentKind, ItemCheck> = { quiz: checkQuestion, funny: checkPrompt, draw: checkWord, who: checkPrompt };
+
 export function validateItems<S extends ContentSet>(
   set: S,
   input: unknown,
@@ -283,61 +357,8 @@ export function validateItems<S extends ContentSet>(
     } else id = generateId(set, usedIds);
     seenIds.add(id);
 
-    if (kind === 'quiz') {
-      const question = str(raw, 'question', 'Вопрос', 300, issues, index);
-      const category = str(raw, 'category', 'Категория', 40, issues, index, true) ?? SERVER_TEXT[lang].ownCategory;
-      const fact = str(raw, 'fact', 'Факт', 400, issues, index, true);
-      const options: string[] = [];
-      if (!Array.isArray(raw.options) || raw.options.length !== 4) {
-        issues.push({ index, field: 'options', message: 'Нужно ровно 4 варианта ответа.' });
-      } else {
-        raw.options.forEach((_, k) => {
-          const o = str({ v: (raw.options as unknown[])[k] }, 'v', `Ответ ${k + 1}`, 200, issues, index);
-          if (o !== undefined) options.push(o);
-        });
-        if (options.length === 4 && new Set(options.map((o) => o.toLowerCase())).size !== 4) {
-          issues.push({ index, field: 'options', message: 'Варианты ответа не должны повторяться.' });
-        }
-      }
-      const ci = raw.correctIndex;
-      if (typeof ci !== 'number' || !Number.isInteger(ci) || ci < 0 || ci > 3) {
-        issues.push({ index, field: 'correctIndex', message: 'Отметьте правильный ответ.' });
-      }
-      if (question !== undefined) {
-        const key = question.toLowerCase();
-        if (seenText.has(key)) issues.push({ index, field: 'question', message: 'Такой вопрос уже есть в списке.' });
-        seenText.add(key);
-      }
-      if (issues.length === before) items.push({ id, category, question, options, correctIndex: ci, ...(fact ? { fact } : {}) });
-    } else if (kind === 'funny') {
-      const text = str(raw, 'text', 'Задание', 300, issues, index);
-      if (text !== undefined) {
-        const key = text.toLowerCase();
-        if (seenText.has(key)) issues.push({ index, field: 'text', message: 'Такое задание уже есть в списке.' });
-        seenText.add(key);
-      }
-      if (issues.length === before) items.push({ id, text });
-    } else {
-      const word = str(raw, 'word', 'Слово', 30, issues, index);
-      const aliases: string[] = [];
-      if (raw.aliases !== undefined && raw.aliases !== null) {
-        if (!Array.isArray(raw.aliases) || raw.aliases.length > 8) {
-          issues.push({ index, field: 'aliases', message: 'Синонимов не больше 8.' });
-        } else {
-          for (const a of raw.aliases) {
-            const t = str({ v: a }, 'v', 'Синоним', 30, issues, index, true);
-            if (t !== undefined) aliases.push(t);
-          }
-        }
-      }
-      if (word !== undefined) {
-        const key = normalizeGuess(word);
-        if (!key) issues.push({ index, field: 'word', message: 'Слово: в нём нет букв.' });
-        else if (seenText.has(key)) issues.push({ index, field: 'word', message: 'Такое слово уже есть в списке.' });
-        seenText.add(key);
-      }
-      if (issues.length === before) items.push({ id, word, ...(aliases.length ? { aliases } : {}) });
-    }
+    const fields = CHECKS[kind](raw, { issues, index, lang, seenText });
+    if (issues.length === before) items.push({ id, ...fields });
   });
 
   if (issues.length) return { ok: false, issues };

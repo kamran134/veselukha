@@ -6,16 +6,22 @@ export function isLang(v: unknown): v is Lang {
   return (LANGS as readonly unknown[]).includes(v);
 }
 
-export const GAME_TEXT: Record<Lang, Record<'quiz' | 'draw' | 'funny', { title: string; description: string }>> = {
+/** Every game, in the order of the lobby and the records tabs. */
+export const GAME_IDS = ['quiz', 'draw', 'funny', 'who'] as const;
+export type GameId = (typeof GAME_IDS)[number];
+
+export const GAME_TEXT: Record<Lang, Record<GameId, { title: string; description: string }>> = {
   ru: {
     quiz: { title: 'Викторина', description: '10 вопросов: чем быстрее верный ответ, тем больше очков' },
     draw: { title: 'Рисовалка', description: 'Рисуем по заданию, остальные угадывают' },
     funny: { title: 'Смешные ответы', description: 'Придумайте самый смешной ответ, а все проголосуют' },
+    who: { title: 'Кто из нас?', description: 'Голосуем, про кого из компании этот вопрос' },
   },
   az: {
     quiz: { title: 'Viktorina', description: '10 sual: düzgün cavab nə qədər tez olsa, xal bir o qədər çoxdur' },
     draw: { title: 'Çək və tap', description: 'Hərə öz sözünü çəkir, qalanları tapır' },
     funny: { title: 'Gülməli cavablar', description: 'Ən gülməli cavabı fikirləşin, hamı səs verəcək' },
+    who: { title: 'Hansımız?', description: 'Sual kimə aiddir? Səs verib seçirik' },
   },
 };
 

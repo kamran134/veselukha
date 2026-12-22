@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, type AppOptions, type RunningApp } from '../server/app';
-import type { Ack, DrawPlayerView, HostState, PlayerState, QuizPlayerView, RoomState } from '../shared/protocol';
+import type { Ack, DrawPlayerView, HostState, PlayerState, QuizPlayerView, RoomState, WhoHostView } from '../shared/protocol';
 import { fakeQuestions, fakeWords, rightIndex } from './helpers';
 
 let apps: RunningApp[] = [];
@@ -377,6 +377,30 @@ describe('funny answers over real sockets', () => {
       expect(await a.c.req('game:input', { payload })).toEqual({ ok: false, error: 'bad_input' });
     }
     expect(await a.c.req('game:input', { payload: { type: 'answer', text: 'ok' } })).toEqual({ ok: true });
+  });
+});
+
+describe('who game over real sockets', () => {
+  it('plays a full game to the final', async () => {
+    const { url } = await start({ who: { voteMs: 3000, revealMs: 60, scoreboardMs: 60 } });
+    const { host, code } = await newRoom(url);
+    const players = [];
+    for (const n of ['A', 'B', 'C']) players.push(await joinPlayer(url, code, n));
+    expect(await host.req('game:start', { gameId: 'who' })).toEqual({ ok: true });
+    const first = players[0]!.r;
+    if (!first.ok) throw new Error(first.error);
+
+    for (let round = 1; round <= 10; round++) {
+      for (const p of players) {
+        await p.c.waitFor<PlayerState>((s) => s.game?.game === 'who' && s.game.phase === 'vote' && s.game.index === round);
+        expect(await p.c.req('game:input', { payload: { type: 'vote', playerId: first.playerId } })).toEqual({ ok: true });
+      }
+    }
+    const fin = await host.waitFor<HostState>((s) => s.game?.phase === 'final');
+    const game = fin.game as WhoHostView;
+    expect(game.standings.map((s) => s.score)).toEqual([2000, 2000, 2000]);
+    expect(game.titles).toEqual([expect.objectContaining({ playerId: first.playerId, votes: 3 })]);
+    expect(await host.req('game:toLobby')).toEqual({ ok: true });
   });
 });
 

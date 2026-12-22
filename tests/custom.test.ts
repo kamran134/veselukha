@@ -5,7 +5,7 @@ import { createApp, type RunningApp } from '../server/app';
 import { CUSTOM_MAX_LINES, combineContent, parseCustom } from '../server/customContent';
 import { DEFAULT_ROOM_TIMING, Room } from '../server/room';
 import type { Ack, DrawPlayerView, HostState, PlayerState, RoomState } from '../shared/protocol';
-import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded } from './helpers';
+import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded } from './helpers';
 
 const quizLine = (i: number) => `Свой вопрос ${i}? | верно${i} | не${i}a | не${i}b | не${i}c`;
 const quizText = (n: number) => Array.from({ length: n }, (_, i) => quizLine(i)).join('\n');
@@ -29,6 +29,12 @@ describe('parseCustom', () => {
     expect(r.issues.map((i) => i.line)).toEqual([2, 3, 4, 5, 6]);
     expect(r.issues[2]!.message).toMatch(/повторяться/);
     expect(r.issues[3]!.message).toMatch(/уже есть/);
+  });
+
+  it('parses who prompts like funny ones, with their own ids', () => {
+    const ok = parseCustom('who', 'Кто первый?\nКто последний?');
+    expect(ok.ok && ok.items.map((p) => p.id)).toEqual(['r-who-1', 'r-who-2']);
+    expect(parseCustom('who', 'Одно\nодно').ok).toBe(false);
   });
 
   it('parses funny prompts and rejects duplicates', () => {
@@ -84,7 +90,7 @@ function setup(opts: { perGame?: number } = {}) {
     random: seeded(5),
     schedule: clock.schedule,
     timing: DEFAULT_ROOM_TIMING,
-    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), perGame), funny: FUNNY_OPTS(fakePrompts(12), perGame), draw: DRAW_OPTS(fakeWords(22)) }),
+    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), perGame), funny: FUNNY_OPTS(fakePrompts(12), perGame), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)) }),
     baseUrl: () => 'http://x',
     onExpire: () => {},
   });
@@ -119,6 +125,19 @@ describe('room content', () => {
     room.startGame(host, 'quiz');
     const g = room.hostState().game;
     expect(g?.game === 'quiz' && g.total).toBe(12 + 2);
+  });
+
+  it('who prompts follow the same modes, with a minimum of 5', () => {
+    const { room, host, addPlayer } = setup();
+    for (const n of ['A', 'B', 'C']) addPlayer(n);
+    const text = [1, 2, 3, 4, 5].map((n) => `Кто свой ${n}?`).join('\n');
+    expect(room.setCustom(host, { game: 'who', mode: 'only', text: 'Кто один?' })).toMatchObject({ ok: false, error: 'custom_too_few' });
+    expect(room.setCustom(host, { game: 'who', mode: 'only', text })).toEqual({ ok: true, count: 5 });
+    expect(room.hostState().custom.who?.count).toBe(5);
+    expect(room.startGame(host, 'who')).toEqual({ ok: true });
+    const g = room.hostState().game;
+    expect(g?.game === 'who' && g.total).toBe(5);
+    expect(g?.game === 'who' && g.prompt).toMatch(/^Кто свой/);
   });
 
   it('funny prompts and draw words follow the same modes', () => {

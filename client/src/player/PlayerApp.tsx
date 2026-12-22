@@ -1,15 +1,16 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
-import { MAX_PLAYERS, NAME_MAX, type PlayerState } from '../../../shared/protocol';
+import { MAX_PLAYERS, NAME_MAX, type GamePlayerView, type PlayerState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRoomConnection } from '../hooks';
 import { chooseLang, t as dict, useT } from '../i18n';
 import { LangSwitch } from '../LangSwitch';
 import { leaveRoom, request, switchRoom } from '../socket';
 import { LAST_CODE_KEY, normCode, playerTokenKey } from '../storage';
-import { Chip, Reconnecting } from '../ui';
+import { Chip, Reconnecting, ReloadNotice } from '../ui';
 import { DrawPlayer } from './DrawPlayer';
 import { FunnyPlayer } from './FunnyPlayer';
 import { QuizPlayer } from './QuizPlayer';
+import { WhoPlayer } from './WhoPlayer';
 
 export function PlayerApp() {
   const t = useT();
@@ -133,6 +134,21 @@ export function PlayerApp() {
   );
 }
 
+function GameScreen({ state, game }: { state: PlayerState; game: GamePlayerView }) {
+  switch (game.game) {
+    case 'quiz':
+      return <QuizPlayer state={state} game={game} />;
+    case 'funny':
+      return <FunnyPlayer state={state} game={game} />;
+    case 'draw':
+      return <DrawPlayer state={state} game={game} />;
+    case 'who':
+      return <WhoPlayer state={state} game={game} />;
+    default:
+      return <ReloadNotice />;
+  }
+}
+
 function Room({ state }: { state: PlayerState }) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
@@ -151,12 +167,8 @@ function Room({ state }: { state: PlayerState }) {
         <span className="muted">{t.player.room(state.code)}</span>
       </header>
       {state.paused ? <p className="notice">{t.player.paused}</p> : null}
-      {state.game?.game === 'quiz' ? (
-        <QuizPlayer state={state} game={state.game} />
-      ) : state.game?.game === 'funny' ? (
-        <FunnyPlayer state={state} game={state.game} />
-      ) : state.game?.game === 'draw' ? (
-        <DrawPlayer state={state} game={state.game} />
+      {state.game ? (
+        <GameScreen state={state} game={state.game} />
       ) : (
         <div className="lobby-phone">
           <h2>{t.player.waitingStart}</h2>
