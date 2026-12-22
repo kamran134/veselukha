@@ -1,0 +1,352 @@
+[
+  {
+    "id": "azs001",
+    "category": "Mətbəx",
+    "words": [
+      "soyuducu",
+      "çaydan",
+      "tava",
+      "qazan",
+      "sürtgəc",
+      "çömçə",
+      "oxlov",
+      "bıçaq"
+    ]
+  },
+  {
+    "id": "azs002",
+    "category": "Afrika heyvanları",
+    "words": [
+      "zürafə",
+      "fil",
+      "şir",
+      "zebr",
+      "begemot",
+      "timsah",
+      "dəvəquşu",
+      "kərgədan"
+    ]
+  },
+  {
+    "id": "azs003",
+    "category": "Peşələr",
+    "words": [
+      "yanğınsöndürən",
+      "aşpaz",
+      "müəllim",
+      "diş həkimi",
+      "pilot",
+      "bərbər",
+      "elektrik",
+      "tamada"
+    ]
+  },
+  {
+    "id": "azs004",
+    "category": "Şəhərdə yerlər",
+    "words": [
+      "hava limanı",
+      "xəstəxana",
+      "kinoteatr",
+      "zoopark",
+      "kitabxana",
+      "bazar",
+      "stadion",
+      "çayxana"
+    ]
+  },
+  {
+    "id": "azs005",
+    "category": "Yeməklər",
+    "words": [
+      "plov",
+      "dolma",
+      "kabab",
+      "qutab",
+      "düşbərə",
+      "piti",
+      "dovğa",
+      "lahmacun"
+    ]
+  },
+  {
+    "id": "azs006",
+    "category": "Meyvələr",
+    "words": [
+      "nar",
+      "qarpız",
+      "banan",
+      "limon",
+      "üzüm",
+      "əncir",
+      "heyva",
+      "xurma"
+    ]
+  },
+  {
+    "id": "azs007",
+    "category": "Nəqliyyat",
+    "words": [
+      "velosiped",
+      "metro",
+      "vertolyot",
+      "avtobus",
+      "sualtı qayıq",
+      "taksi",
+      "samokat",
+      "qatar"
+    ]
+  },
+  {
+    "id": "azs008",
+    "category": "İdman",
+    "words": [
+      "futbol",
+      "boks",
+      "şahmat",
+      "üzgüçülük",
+      "tennis",
+      "güləş",
+      "voleybol",
+      "cüdo"
+    ]
+  },
+  {
+    "id": "azs009",
+    "category": "Geyim",
+    "words": [
+      "şərf",
+      "qalstuk",
+      "cins şalvar",
+      "başmaq",
+      "papaq",
+      "kürk",
+      "corab",
+      "önlük"
+    ]
+  },
+  {
+    "id": "azs010",
+    "category": "Musiqi alətləri",
+    "words": [
+      "tar",
+      "kamança",
+      "balaban",
+      "zurna",
+      "nağara",
+      "qaval",
+      "saz",
+      "piano"
+    ]
+  },
+  {
+    "id": "azs011",
+    "category": "Bayramlar və mərasimlər",
+    "words": [
+      "Novruz",
+      "toy",
+      "ad günü",
+      "Yeni il",
+      "nişan",
+      "xınayaxdı",
+      "Qurban bayramı",
+      "son zəng"
+    ]
+  },
+  {
+    "id": "azs012",
+    "category": "Texnika",
+    "words": [
+      "televizor",
+      "tozsoran",
+      "ütü",
+      "fen",
+      "printer",
+      "paltaryuyan",
+      "fotoaparat",
+      "qulaqcıq"
+    ]
+  },
+  {
+    "id": "azs013",
+    "category": "Ölkələr",
+    "words": [
+      "Türkiyə",
+      "Yaponiya",
+      "İtaliya",
+      "Misir",
+      "Braziliya",
+      "Gürcüstan",
+      "Çin",
+      "Hindistan"
+    ]
+  },
+  {
+    "id": "azs014",
+    "category": "Nağıl və lətifə qəhrəmanları",
+    "words": [
+      "Məlikməmməd",
+      "Cırtdan",
+      "Molla Nəsrəddin",
+      "Keçəl",
+      "Div",
+      "Simurq",
+      "Göyçək Fatma",
+      "Tıq-tıq xanım"
+    ]
+  },
+  {
+    "id": "azs015",
+    "category": "Məktəb",
+    "words": [
+      "təbaşir",
+      "zəng",
+      "gündəlik",
+      "imtahan",
+      "tətil",
+      "yeməkxana",
+      "direktor",
+      "qlobus"
+    ]
+  },
+  {
+    "id": "azs016",
+    "category": "Təbiət",
+    "words": [
+      "vulkan",
+      "şəlalə",
+      "səhra",
+      "göy qurşağı",
+      "ildırım",
+      "ada",
+      "mağara",
+      "buzlaq"
+    ]
+  },
+  {
+    "id": "azs017",
+    "category": "İçkilər",
+    "words": [
+      "çay",
+      "qəhvə",
+      "ayran",
+      "kompot",
+      "limonad",
+      "şərbət",
+      "süd",
+      "mineral su"
+    ]
+  },
+  {
+    "id": "azs018",
+    "category": "Mebel",
+    "words": [
+      "divan",
+      "çarpayı",
+      "şkaf",
+      "kətil",
+      "güzgü",
+      "yazı masası",
+      "kreslo",
+      "kitab rəfi"
+    ]
+  },
+  {
+    "id": "azs019",
+    "category": "Bağ evi",
+    "words": [
+      "bel",
+      "manqal",
+      "istixana",
+      "hamak",
+      "hasar",
+      "quyu",
+      "tut ağacı",
+      "hovuz"
+    ]
+  },
+  {
+    "id": "azs020",
+    "category": "Dəniz canlıları",
+    "words": [
+      "köpək balığı",
+      "delfin",
+      "ahtapot",
+      "meduza",
+      "xərçəng",
+      "balina",
+      "dəniz ulduzu",
+      "nərə balığı"
+    ]
+  },
+  {
+    "id": "azs021",
+    "category": "Səyahət",
+    "words": [
+      "çamadan",
+      "pasport",
+      "otel",
+      "ekskursiya",
+      "çimərlik",
+      "suvenir",
+      "günəş kremi",
+      "çadır"
+    ]
+  },
+  {
+    "id": "azs022",
+    "category": "Şirniyyat",
+    "words": [
+      "paxlava",
+      "şəkərbura",
+      "qoğal",
+      "halva",
+      "şokolad",
+      "tort",
+      "mürəbbə",
+      "dondurma"
+    ]
+  },
+  {
+    "id": "azs023",
+    "category": "Bədən",
+    "words": [
+      "burun",
+      "diz",
+      "qulaq",
+      "daban",
+      "saqqal",
+      "dirsək",
+      "göbək",
+      "dil"
+    ]
+  },
+  {
+    "id": "azs024",
+    "category": "Həşəratlar",
+    "words": [
+      "ağcaqanad",
+      "arı",
+      "kəpənək",
+      "qarışqa",
+      "hörümçək",
+      "tarakan",
+      "milçək",
+      "çəyirtkə"
+    ]
+  },
+  {
+    "id": "azs025",
+    "category": "Oyunlar və oyuncaqlar",
+    "words": [
+      "nərd",
+      "domino",
+      "kart",
+      "kukla",
+      "top",
+      "puzl",
+      "çərpələng",
+      "Rubik kubu"
+    ]
+  }
+]

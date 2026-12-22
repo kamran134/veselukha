@@ -1,0 +1,641 @@
+[
+  {
+    "id": "azl001",
+    "text": "1932-ci ildə Avstraliya ordusu pulemyotlarla ___ qarşı «müharibəyə» çıxıb.",
+    "answer": "emu quşlarına",
+    "aliases": [
+      "emulara",
+      "dəvəquşularına",
+      "dəvəquşuna",
+      "emu quşuna"
+    ],
+    "decoys": [
+      "kenqurulara",
+      "dovşanlara",
+      "timsahlara"
+    ]
+  },
+  {
+    "id": "azl002",
+    "text": "Avstraliyada yaşayan vombatın nəcisi ___ formasında olur.",
+    "answer": "kub",
+    "aliases": [
+      "kubik",
+      "kvadrat"
+    ],
+    "decoys": [
+      "ulduz",
+      "ürək",
+      "spiral"
+    ]
+  },
+  {
+    "id": "azl003",
+    "text": "Şotlandiyanın milli heyvanı ___ sayılır.",
+    "answer": "təkbuynuz",
+    "aliases": [
+      "tək buynuz",
+      "tək buynuzlu at",
+      "təkbuynuzlu at"
+    ],
+    "decoys": [
+      "uzuntüklü inək",
+      "Loh-Ness canavarı",
+      "porsuq"
+    ]
+  },
+  {
+    "id": "azl004",
+    "text": "İsveçrədə qanuna görə evdə tək saxlamaq olmaz: ən azı iki ___ lazımdır.",
+    "answer": "dəniz donuzu",
+    "aliases": [
+      "hind donuzu"
+    ],
+    "decoys": [
+      "hamster",
+      "tısbağa",
+      "kirpi"
+    ]
+  },
+  {
+    "id": "azl005",
+    "text": "Pringles qutusunu icad edən adamın külünün bir hissəsini ___ basdırıblar.",
+    "answer": "Pringles qutusunda",
+    "aliases": [
+      "pringles qutusu",
+      "çips qutusunda",
+      "qutuda"
+    ],
+    "decoys": [
+      "kartof tarlasında",
+      "çips zavodunun divarında",
+      "gümüş duzqabıda"
+    ]
+  },
+  {
+    "id": "azl006",
+    "text": "1989-cu ildə Pepsi SSRİ-dən məhsulunun əvəzinə köhnə ___ alıb.",
+    "answer": "sualtı qayıqlar",
+    "aliases": [
+      "sualtı qayıq",
+      "sualtı gəmilər",
+      "sualtı gəmi"
+    ],
+    "decoys": [
+      "traktorlar",
+      "trolleybuslar",
+      "skafandrlar"
+    ]
+  },
+  {
+    "id": "azl007",
+    "text": "İngiltərənin Qlosterşir bölgəsində hər il adamlar təpədən ___ dalınca yuvarlanır.",
+    "answer": "pendir",
+    "aliases": [
+      "dəyirmi pendir",
+      "pendirin"
+    ],
+    "decoys": [
+      "pivə çəlləyi",
+      "canlı qaz",
+      "kələm"
+    ]
+  },
+  {
+    "id": "azl008",
+    "text": "1830-cu illərdə amerikalı həkim ketçupu ___ kimi satırdı.",
+    "answer": "dərman",
+    "aliases": [
+      "dərmanı",
+      "ishal dərmanı"
+    ],
+    "decoys": [
+      "dodaq boyası",
+      "güvə dərmanı",
+      "mürəkkəb"
+    ]
+  },
+  {
+    "id": "azl009",
+    "text": "Nintendo şirkəti 1889-cu ildə işə ___ istehsalı ilə başlayıb.",
+    "answer": "oyun kartı",
+    "aliases": [
+      "kart",
+      "kartlar",
+      "oyun kartları",
+      "qumar kartı"
+    ],
+    "decoys": [
+      "taxta səndəl",
+      "suşi çubuğu",
+      "kağız çətir"
+    ]
+  },
+  {
+    "id": "azl010",
+    "text": "Ferruçço Lamborgini idman maşınlarından əvvəl ___ istehsal edirdi.",
+    "answer": "traktor",
+    "aliases": [
+      "traktorlar"
+    ],
+    "decoys": [
+      "qəhvə maşını",
+      "tikiş maşını",
+      "moped"
+    ]
+  },
+  {
+    "id": "azl011",
+    "text": "Dəniz samurları suda yatanda çox vaxt bir-birinin ___ tuturlar.",
+    "answer": "pəncəsindən",
+    "aliases": [
+      "pəncəsini",
+      "əlindən",
+      "əlini",
+      "ayağından"
+    ],
+    "decoys": [
+      "quyruğundan",
+      "qulağından",
+      "bığından"
+    ]
+  },
+  {
+    "id": "azl012",
+    "text": "Yaponiyada əvvəllər zəhərli qaz istehsal olunan adada indi yüzlərlə ___ yaşayır.",
+    "answer": "dovşan",
+    "aliases": [
+      "dovşanlar"
+    ],
+    "decoys": [
+      "yenot",
+      "durna",
+      "donuz balası"
+    ]
+  },
+  {
+    "id": "azl013",
+    "text": "Tənbəl heyvanı ağacdan təxminən həftədə bir dəfə ___ üçün düşür.",
+    "answer": "tualetə getmək",
+    "aliases": [
+      "tualet",
+      "ayaqyoluna getmək",
+      "ayaqyolu"
+    ],
+    "decoys": [
+      "qonşularla görüşmək",
+      "havanı yoxlamaq",
+      "belini açmaq"
+    ]
+  },
+  {
+    "id": "azl014",
+    "text": "Edinburq zooparkındakı pinqvin ___ ordusunda general rütbəsi daşıyır.",
+    "answer": "Norveç",
+    "aliases": [
+      "norveçin"
+    ],
+    "decoys": [
+      "Argentina",
+      "Böyük Britaniya",
+      "Çili"
+    ]
+  },
+  {
+    "id": "azl015",
+    "text": "Alyaskanın Talkitna qəsəbəsində təxminən iyirmi il fəxri mer ___ olub.",
+    "answer": "pişik",
+    "aliases": [
+      "kişi pişik",
+      "bir pişik"
+    ],
+    "decoys": [
+      "ayı",
+      "qar adamı",
+      "maneken"
+    ]
+  },
+  {
+    "id": "azl016",
+    "text": "Pambıq şəkər maşınını 1897-ci ildə qənnadçı ilə birlikdə ___ icad edib.",
+    "answer": "diş həkimi",
+    "aliases": [
+      "stomatoloq",
+      "dantist"
+    ],
+    "decoys": [
+      "arıçı",
+      "keşiş",
+      "parik ustası"
+    ]
+  },
+  {
+    "id": "azl017",
+    "text": "Botanikaya görə banan əslində ___ sayılır.",
+    "answer": "giləmeyvə",
+    "aliases": [
+      "gilə meyvə"
+    ],
+    "decoys": [
+      "ot",
+      "qoz",
+      "kökümeyvə"
+    ]
+  },
+  {
+    "id": "azl018",
+    "text": "Təyyarənin «qara qutusu» əslində ___ rəngdə olur.",
+    "answer": "narıncı",
+    "aliases": [
+      "narınc",
+      "parlaq narıncı"
+    ],
+    "decoys": [
+      "yaşıl",
+      "çəhrayı",
+      "gümüşü"
+    ]
+  },
+  {
+    "id": "azl019",
+    "text": "1952-ci ildə Albert Eynşteynə ___ olmağı təklif ediblər.",
+    "answer": "İsrail prezidenti",
+    "aliases": [
+      "israilin prezidenti",
+      "prezident"
+    ],
+    "decoys": [
+      "sirk direktoru",
+      "diş pastasının siması",
+      "şahmat məşqçisi"
+    ]
+  },
+  {
+    "id": "azl020",
+    "text": "Yayda Eyfel qülləsi ___ görə təxminən 15 santimetr uzanır.",
+    "answer": "istiyə",
+    "aliases": [
+      "istiliyə",
+      "günəşə",
+      "temperatura"
+    ],
+    "decoys": [
+      "turistlərə",
+      "göyərçinlərə",
+      "təzə rəngə"
+    ]
+  },
+  {
+    "id": "azl021",
+    "text": "XIV əsrdə iki İtaliya şəhərinin müharibəsi tarixə ___ üstündə müharibə kimi düşüb.",
+    "answer": "vedrə",
+    "aliases": [
+      "palıd vedrə"
+    ],
+    "decoys": [
+      "kolbasa",
+      "xoruz",
+      "nərd"
+    ]
+  },
+  {
+    "id": "azl022",
+    "text": "Kəpənəklər yeməyin dadını ___ hiss edir.",
+    "answer": "ayaqları ilə",
+    "aliases": [
+      "ayaqla",
+      "ayaqlarıyla",
+      "pəncələri ilə"
+    ],
+    "decoys": [
+      "qanadları ilə",
+      "gözləri ilə",
+      "qarnı ilə"
+    ]
+  },
+  {
+    "id": "azl023",
+    "text": "Biq-Ben əvvəlcə qüllənin yox, ___ adıdır.",
+    "answer": "zəngin",
+    "aliases": [
+      "zəng",
+      "qüllənin zənginin"
+    ],
+    "decoys": [
+      "memarın",
+      "gözətçinin pişiyinin",
+      "qonşu meyxananın"
+    ]
+  },
+  {
+    "id": "azl024",
+    "text": "eBay-də satılan ilk əşyalardan biri xarab ___ olub.",
+    "answer": "lazer göstəricisi",
+    "aliases": [
+      "lazer",
+      "lazer işığı",
+      "lazer qələmi"
+    ],
+    "decoys": [
+      "gitara",
+      "taxma diş",
+      "qəhvəüyüdən"
+    ]
+  },
+  {
+    "id": "azl025",
+    "text": "1974-cü ildə ştrix-kodla satılan ilk məhsul bir paket ___ olub.",
+    "answer": "saqqız",
+    "aliases": [
+      "saqqızı"
+    ],
+    "decoys": [
+      "siqaret",
+      "makaron",
+      "uşaq bezi"
+    ]
+  },
+  {
+    "id": "azl026",
+    "text": "İslandiyada inanca görə ___ yaşayan qayanın yanından yolu dolandıra bilərlər.",
+    "answer": "elflər",
+    "aliases": [
+      "elf",
+      "elflərin"
+    ],
+    "decoys": [
+      "ruhani balinalar",
+      "təqaüdçü trollar",
+      "vikinqlər"
+    ]
+  },
+  {
+    "id": "azl027",
+    "text": "Zürafə qulağını ___ təmizləyə bilir.",
+    "answer": "dili ilə",
+    "aliases": [
+      "dil",
+      "dilinin ucu ilə",
+      "öz dili ilə"
+    ],
+    "decoys": [
+      "quyruğu ilə",
+      "budaqla",
+      "qonşu zürafənin köməyi ilə"
+    ]
+  },
+  {
+    "id": "azl028",
+    "text": "Finlandiyada hər il ___ daşımaq üzrə dünya çempionatı keçirilir.",
+    "answer": "arvad",
+    "aliases": [
+      "arvadını",
+      "həyat yoldaşı",
+      "arvadları",
+      "xanım"
+    ],
+    "decoys": [
+      "soyuducu",
+      "qaynana",
+      "piano"
+    ]
+  },
+  {
+    "id": "azl029",
+    "text": "İspaniyanın Bunyol şəhərində ildə bir dəfə hamı bir-birinə ___ atır.",
+    "answer": "pomidor",
+    "aliases": [
+      "pomidorlar"
+    ],
+    "decoys": [
+      "yastıq",
+      "portağal",
+      "köhnə şap-şap"
+    ]
+  },
+  {
+    "id": "azl030",
+    "text": "Taylandın Lopburi şəhərində hər il ___ üçün bayram süfrəsi açılır.",
+    "answer": "meymunlar",
+    "aliases": [
+      "meymun"
+    ],
+    "decoys": [
+      "fillər",
+      "küçə pişikləri",
+      "ruhlar"
+    ]
+  },
+  {
+    "id": "azl031",
+    "text": "1971-ci ildə astronavt Alan Şepard Ayda ___ oynayıb.",
+    "answer": "qolf",
+    "aliases": [
+      "qolfu"
+    ],
+    "decoys": [
+      "badminton",
+      "gizlənqaç",
+      "domino"
+    ]
+  },
+  {
+    "id": "azl032",
+    "text": "İnsanların kosmosa göndərdiyi ilk canlılar ___ olub.",
+    "answer": "milçəklər",
+    "aliases": [
+      "milçək",
+      "meyvə milçəkləri",
+      "drozofil"
+    ],
+    "decoys": [
+      "siçanlar",
+      "ilbizlər",
+      "tarakanlar"
+    ]
+  },
+  {
+    "id": "azl033",
+    "text": "Dəniz atlarında balaları ___ daşıyır.",
+    "answer": "ata",
+    "aliases": [
+      "erkək",
+      "atası",
+      "kişi"
+    ],
+    "decoys": [
+      "qonşu balıq",
+      "böyük bacı",
+      "mərcan"
+    ]
+  },
+  {
+    "id": "azl034",
+    "text": "Ahtapotun qanı ___ rəngdədir.",
+    "answer": "mavi",
+    "aliases": [
+      "göy"
+    ],
+    "decoys": [
+      "yaşıl",
+      "sarı",
+      "qara"
+    ]
+  },
+  {
+    "id": "azl035",
+    "text": "Ananaslı «havay» pizzası ___ icad olunub.",
+    "answer": "Kanadada",
+    "aliases": [
+      "kanada"
+    ],
+    "decoys": [
+      "Havayda",
+      "Meksikada",
+      "Neapolda"
+    ]
+  },
+  {
+    "id": "azl036",
+    "text": "«Sezar» salatı ___ yaranıb.",
+    "answer": "Meksikada",
+    "aliases": [
+      "meksika"
+    ],
+    "decoys": [
+      "Romada",
+      "Yunanıstanda",
+      "Parisdə"
+    ]
+  },
+  {
+    "id": "azl037",
+    "text": "1814-cü ildə Londonun bir küçəsini ___ basıb.",
+    "answer": "pivə",
+    "aliases": [
+      "pivə seli"
+    ],
+    "decoys": [
+      "süd",
+      "mürəkkəb",
+      "isti şorba"
+    ]
+  },
+  {
+    "id": "azl038",
+    "text": "Koalaların da insanlar kimi təkrarolunmaz ___ var.",
+    "answer": "barmaq izləri",
+    "aliases": [
+      "barmaq izi"
+    ],
+    "decoys": [
+      "adları",
+      "xalları",
+      "yuxuda danışmaq vərdişi"
+    ]
+  },
+  {
+    "id": "azl039",
+    "text": "1518-ci ildə Strasburqda qəribə ___ epidemiyası başlayıb.",
+    "answer": "rəqs",
+    "aliases": [
+      "rəqs etmək",
+      "oynamaq"
+    ],
+    "decoys": [
+      "gülüş",
+      "hıçqırıq",
+      "yalan"
+    ]
+  },
+  {
+    "id": "azl040",
+    "text": "Kembricdə quraşdırılan ilk veb-kamera ___ izləyirdi.",
+    "answer": "qəhvədəmləyəni",
+    "aliases": [
+      "qəhvəni",
+      "qəhvə maşınını",
+      "qəhvə qabını"
+    ],
+    "decoys": [
+      "yatan professoru",
+      "velosiped dayanacağını",
+      "akvariumu"
+    ]
+  },
+  {
+    "id": "azl041",
+    "text": "Azərbaycan ___ sayına görə dünyada birinci yerlərdədir.",
+    "answer": "palçıq vulkanlarının",
+    "aliases": [
+      "palçıq vulkanı",
+      "palçıq vulkanları",
+      "vulkanların"
+    ],
+    "decoys": [
+      "çayxanaların",
+      "şəlalələrin",
+      "qoz ağaclarının"
+    ]
+  },
+  {
+    "id": "azl042",
+    "text": "Naftalanda qonaqlar müalicə üçün ___ içində çimirlər.",
+    "answer": "neft",
+    "aliases": [
+      "neftin",
+      "naftalan nefti"
+    ],
+    "decoys": [
+      "nar şirəsi",
+      "qaynar çay",
+      "bal"
+    ]
+  },
+  {
+    "id": "azl043",
+    "text": "Neft Daşlarının təməlində qəsdən batırılmış ___ var.",
+    "answer": "gəmilər",
+    "aliases": [
+      "gəmi",
+      "köhnə gəmilər",
+      "yeddi gəmi"
+    ],
+    "decoys": [
+      "tramvaylar",
+      "qala daşları",
+      "vaqonlar"
+    ]
+  },
+  {
+    "id": "azl044",
+    "text": "Bakıda, İçərişəhərdə xüsusi muzey yalnız ___ həsr olunub.",
+    "answer": "miniatür kitablara",
+    "aliases": [
+      "balaca kitablara",
+      "kiçik kitablara",
+      "kitablara",
+      "mini kitablara"
+    ],
+    "decoys": [
+      "samovarlara",
+      "açarlara",
+      "nərd taxtalarına"
+    ]
+  },
+  {
+    "id": "azl045",
+    "text": "Qobustanda Qavaldaş adlanan daşa vuranda ___ səsi gəlir.",
+    "answer": "qaval",
+    "aliases": [
+      "qavalın",
+      "nağara",
+      "musiqi"
+    ],
+    "decoys": [
+      "zəng",
+      "su",
+      "canavar"
+    ]
+  }
+]
