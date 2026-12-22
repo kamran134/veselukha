@@ -1,5 +1,6 @@
 // Load test: many rooms with 10 bot players each, playing quiz and drawing games in turn.
 //   node scripts/loadtest.mjs <base url> <rooms> <seconds> [workers]
+// LOADTEST_INSECURE=1 accepts a certificate that is not publicly trusted (an origin certificate on the server itself).
 // Run it only against a local or isolated copy started with TRUST_PROXY=1: every room comes from
 // its own fake X-Forwarded-For address so the per-IP room creation limit does not stop the test.
 // Prints one JSON line: acknowledgement latency percentiles, errors and disconnects.
@@ -56,7 +57,7 @@ async function worker(base, rooms, seconds, first) {
   // `room` routes the connection to the process that owns the code (several processes behind a proxy).
   const open = (ip, room) =>
     new Promise((resolve, reject) => {
-      const s = io(base, { forceNew: true, transports: ['websocket'], reconnection: false, extraHeaders: { Origin: new URL(base).origin, 'X-Forwarded-For': ip }, query: room ? { room } : {} });
+      const s = io(base, { forceNew: true, transports: ['websocket'], reconnection: false, rejectUnauthorized: process.env.LOADTEST_INSECURE !== '1', extraHeaders: { Origin: new URL(base).origin, 'X-Forwarded-For': ip }, query: room ? { room } : {} });
       sockets.push(s);
       s.on('disconnect', () => stopping || out.disconnects++);
       s.once('connect', () => resolve(s));
