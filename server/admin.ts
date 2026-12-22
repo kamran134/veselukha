@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { SESSION_MS, type Sessions } from './adminSessions';
 import { BACKGROUND_FILE_RE, MAX_BACKGROUND_BYTES, type BackgroundRecord, type BackgroundStore } from './backgrounds';
 import { StorageError } from './contentBackends';
 import { CONTENT_SETS, type ContentSet, type ContentStore } from './contentStore';
@@ -7,8 +8,6 @@ import type { HistoryStore } from './history';
 import { RateLimiter, clientIp, isOriginAllowed } from './security';
 
 export const ADMIN_COOKIE = 'veselukha_admin';
-const SESSION_MS = 12 * 60 * 60_000;
-const MAX_SESSIONS = 20;
 const LOGIN_WINDOW_MS = 15 * 60_000;
 const LOGIN_MAX_FAILS = 5;
 /** Failures from all addresses together: the client IP can be forged by anyone who reaches the origin directly. */
@@ -28,6 +27,7 @@ export interface AdminOptions {
   onHistoryChanged: () => void;
   /** Null when the server has no data directory: uploads are unavailable. */
   backgrounds: BackgroundStore | null;
+  sessions: Sessions;
   now: () => number;
   /** Called after an image is deleted, with its background id (`img:<id>`). */
   onBackgroundDeleted: (backgroundId: string) => void;
@@ -40,36 +40,6 @@ const sha256 = (s: string): Buffer => crypto.createHash('sha256').update(s).dige
 /** Constant-time password comparison: both sides are hashed first so the lengths always match. */
 export function passwordMatches(given: string, expected: string): boolean {
   return crypto.timingSafeEqual(sha256(given), sha256(expected));
-}
-
-/** In-memory sessions keyed by the SHA-256 of the token; the oldest one is evicted over the limit. */
-class Sessions {
-  private readonly map = new Map<string, number>();
-
-  constructor(private readonly now: () => number) {}
-
-  create(): string {
-    const token = crypto.randomBytes(32).toString('hex');
-    this.map.set(sha256(token).toString('hex'), this.now() + SESSION_MS);
-    while (this.map.size > MAX_SESSIONS) this.map.delete(this.map.keys().next().value as string);
-    return token;
-  }
-
-  valid(token: string | undefined): boolean {
-    if (!token || !/^[0-9a-f]{64}$/.test(token)) return false;
-    const key = sha256(token).toString('hex');
-    const expires = this.map.get(key);
-    if (expires === undefined) return false;
-    if (expires <= this.now()) {
-      this.map.delete(key);
-      return false;
-    }
-    return true;
-  }
-
-  destroy(token: string | undefined): void {
-    if (token) this.map.delete(sha256(token).toString('hex'));
-  }
 }
 
 function readCookie(req: Request, name: string): string | undefined {
@@ -101,7 +71,7 @@ export function createAdminRouter(opts: AdminOptions): express.Router {
   }
   const password = opts.password;
   const log = opts.log ?? ((line: string) => console.log(line));
-  const sessions = new Sessions(opts.now);
+  const sessions = opts.sessions;
   const loginLimit = new RateLimiter(LOGIN_MAX_FAILS, LOGIN_WINDOW_MS, opts.now);
   const loginLimitTotal = new RateLimiter(LOGIN_MAX_FAILS_TOTAL, LOGIN_WINDOW_MS, opts.now);
 
@@ -120,7 +90,13 @@ export function createAdminRouter(opts: AdminOptions): express.Router {
     express.json({ limit, strict: true }),
   ];
 
-  router.post('/login', ...jsonOnly('4kb'), (req, res) => {
+  const storageFailed = (res: Response, err: unknown) => {
+    const known = err instanceof StorageError;
+    console.error(`admin: storage failed: ${known ? err.message.slice(0, 160) : 'unexpected error'}`);
+    res.status(503).json({ error: 'storage_failed' });
+  };
+
+  router.post('/login', ...jsonOnly('4kb'), async (req, res) => {
     loginLimit.prune();
     const ip = clientIp(req.headers, req.socket.remoteAddress, opts.trustProxy);
     if (loginLimit.isBlocked(ip) || loginLimitTotal.isBlocked('all')) return void res.status(429).json({ error: 'rate_limited' });
@@ -131,20 +107,35 @@ export function createAdminRouter(opts: AdminOptions): express.Router {
       loginLimitTotal.record('all');
       return void res.status(401).json({ error: 'bad_password' });
     }
-    const token = sessions.create();
+    let token: string;
+    try {
+      token = await sessions.create();
+    } catch (err) {
+      return storageFailed(res, err);
+    }
     const secure = opts.production ? '; Secure' : '';
     res.setHeader('Set-Cookie', `${ADMIN_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=${SESSION_MS / 1000}${secure}`);
     log('admin: logged in');
     res.json({ ok: true });
   });
 
-  router.use((req, res, next) => {
-    if (sessions.valid(readCookie(req, ADMIN_COOKIE))) return next();
+  router.use(async (req, res, next) => {
+    let valid: boolean;
+    try {
+      valid = await sessions.valid(readCookie(req, ADMIN_COOKIE));
+    } catch (err) {
+      return storageFailed(res, err);
+    }
+    if (valid) return next();
     res.status(401).json({ error: 'unauthorized' });
   });
 
-  router.post('/logout', (req, res) => {
-    sessions.destroy(readCookie(req, ADMIN_COOKIE));
+  router.post('/logout', async (req, res) => {
+    try {
+      await sessions.destroy(readCookie(req, ADMIN_COOKIE));
+    } catch (err) {
+      return storageFailed(res, err);
+    }
     const secure = opts.production ? '; Secure' : '';
     res.setHeader('Set-Cookie', `${ADMIN_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0${secure}`);
     res.json({ ok: true });
@@ -155,11 +146,6 @@ export function createAdminRouter(opts: AdminOptions): express.Router {
   });
 
   // ---- Content ----
-
-  const storageFailed = (res: Response, err: unknown) => {
-    console.error(`admin: storage failed: ${err instanceof StorageError ? err.message.slice(0, 160) : 'unexpected error'}`);
-    res.status(503).json({ error: 'storage_failed' });
-  };
 
   const setOf = (req: Request, res: Response): ContentSet | null => {
     const set = req.params.set as ContentSet;

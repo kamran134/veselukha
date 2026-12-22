@@ -53,9 +53,10 @@ async function worker(base, rooms, seconds, first) {
   const out = { latencies: [], codes: {}, errors: 0, disconnects: 0, games: 0, states: 0, ready: 0 };
   const sockets = [];
   let stopping = false;
-  const open = (ip) =>
+  // `room` routes the connection to the process that owns the code (several processes behind a proxy).
+  const open = (ip, room) =>
     new Promise((resolve, reject) => {
-      const s = io(base, { forceNew: true, transports: ['websocket'], reconnection: false, extraHeaders: { Origin: new URL(base).origin, 'X-Forwarded-For': ip } });
+      const s = io(base, { forceNew: true, transports: ['websocket'], reconnection: false, extraHeaders: { Origin: new URL(base).origin, 'X-Forwarded-For': ip }, query: room ? { room } : {} });
       sockets.push(s);
       s.on('disconnect', () => stopping || out.disconnects++);
       s.once('connect', () => resolve(s));
@@ -81,12 +82,17 @@ async function worker(base, rooms, seconds, first) {
 
   async function room(k) {
     const ip = `10.${(k >> 16) & 255}.${(k >> 8) & 255}.${k & 255}`;
-    const host = await open(ip);
+    const creator = await open(ip);
+    const { code, hostToken } = await ask(creator, 'host:create', {}, false);
+    sockets.splice(sockets.indexOf(creator), 1);
+    creator.removeAllListeners('disconnect'); // closed on purpose, not a lost connection
+    creator.disconnect();
+    const host = await open(ip, code);
     host.on('state', () => out.states++);
-    const { code } = await ask(host, 'host:create', {}, false);
+    await ask(host, 'host:resume', { code, hostToken }, false);
     const players = [];
     for (let i = 0; i < PLAYERS; i++) {
-      const s = await open(ip);
+      const s = await open(ip, code);
       await ask(s, 'player:join', { code, name: `Бот ${i + 1}` }, false);
       players.push(s);
     }

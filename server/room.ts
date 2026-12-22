@@ -40,6 +40,8 @@ export interface RoomTiming {
   vipGraceMs: number;
   lobbyGraceMs: number;
   emptyRoomMs: number;
+  /** Draining only: a game that finishes stays on screen this long before its room is closed. */
+  drainFinishedMs: number;
 }
 
 export const DEFAULT_ROOM_TIMING: RoomTiming = {
@@ -47,6 +49,7 @@ export const DEFAULT_ROOM_TIMING: RoomTiming = {
   vipGraceMs: 15_000,
   lobbyGraceMs: 60_000,
   emptyRoomMs: 10 * 60_000,
+  drainFinishedMs: 10 * 60_000,
 };
 
 export interface RoomDeps {
@@ -65,6 +68,8 @@ export interface RoomDeps {
   /** Called once per game when it reaches its final phase (and is worth recording). Must not throw. */
   onGameFinished?(summary: GameSummary): void;
   onExpire(code: string): void;
+  /** Tells a client that its room was closed by the server, before the socket is disconnected. */
+  notifyClosed?(socketId: string): void;
 }
 
 export type Requester = { role: 'host' } | { role: 'player'; playerId: string };
@@ -104,6 +109,9 @@ export class Room {
   private gameStartedAt = 0;
   /** Set once the current game was reported, so a re-broadcast of the final screen cannot report it again. */
   private gameReported = false;
+  private draining = false;
+  private drainTimer: Cancel | null = null;
+  private closeSoonTimer: Cancel | null = null;
 
   constructor(
     readonly code: string,
@@ -250,10 +258,39 @@ export class Room {
     this.game = null;
     this.vipTimer?.();
     this.emptyTimer?.();
+    this.drainTimer?.();
+    this.closeSoonTimer?.();
     for (const p of this.players) {
       p.removeTimer?.();
       p.absenceTimer?.();
     }
+  }
+
+  // ---- Draining (the server is being replaced) ----
+
+  /** Closes the room at once unless a game is running; a running game is closed after it ends. */
+  drain(): void {
+    if (this.disposed) return;
+    this.draining = true;
+    if (!this.game || this.game.isFinished()) this.close();
+  }
+
+  /** Removes the room and tells every client why. */
+  close(): void {
+    if (this.disposed) return;
+    this.reportFinished();
+    const sockets = [this.hostSocket, ...this.players.map((p) => p.socketId)].filter((s): s is string => s !== null);
+    // Disposed first, so the disconnects below do not pause games or start timers.
+    this.deps.onExpire(this.code);
+    for (const socketId of sockets) {
+      this.deps.notifyClosed?.(socketId);
+      this.deps.disconnectSocket(socketId);
+    }
+  }
+
+  /** Closes right after the current handler, so that its acknowledgement still reaches the client. */
+  private closeSoon(): void {
+    this.closeSoonTimer ??= this.deps.schedule(() => this.close(), 0);
   }
 
   // ---- Game control ----
@@ -263,6 +300,11 @@ export class Room {
   }
 
   startGame(by: Requester, gameId: string): Result {
+    // A draining room never starts another game; a game still running is left alone.
+    if (this.draining && (!this.game || this.game.isFinished()) && this.mayControl(by)) {
+      this.closeSoon();
+      return { ok: false, error: 'server_busy' };
+    }
     if (this.game) return { ok: false, error: 'game_started' };
     if (!this.mayControl(by)) return { ok: false, error: 'not_allowed' };
     if (this.isPaused()) return { ok: false, error: 'paused' };
@@ -356,6 +398,10 @@ export class Room {
     if (!this.game) return { ok: false, error: 'no_game' };
     if (!this.game.isFinished()) return { ok: false, error: 'not_finished' };
     this.reportFinished();
+    if (this.draining) {
+      this.closeSoon();
+      return { ok: true };
+    }
     this.game.dispose();
     this.game = null;
     for (const p of this.players) {
@@ -454,6 +500,9 @@ export class Room {
   broadcast(): void {
     if (this.disposed) return;
     this.reportFinished();
+    if (this.draining && this.game?.isFinished()) {
+      this.drainTimer ??= this.deps.schedule(() => this.close(), this.deps.timing.drainFinishedMs);
+    }
     if (this.hostSocket) this.deps.emit(this.hostSocket, this.hostState());
     for (const p of this.players) {
       if (p.socketId) this.deps.emit(p.socketId, this.playerState(p));

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { CODE_GROUPS } from '../shared/protocol';
 
 export interface Config {
   port: number;
@@ -13,9 +14,16 @@ export interface Config {
   adminPassword?: string;
   /** PostgreSQL connection string; unset: file content store, no game history. */
   databaseUrl?: string;
+  /** 0-5: this process creates only room codes of that letter group; unset: any letter. */
+  instanceSlot?: number;
+  /** While draining, rooms still open after this long are closed anyway. */
+  drainMaxMs: number;
 }
 
 export const ADMIN_PASSWORD_MIN = 12;
+export const DEFAULT_DRAIN_MAX_MS = 3 * 60 * 60_000;
+/** The longest delay a Node timer accepts. */
+const MAX_TIMER_MS = 2_147_483_647;
 
 /** Reads and validates the environment. Throws an Error with a human-readable message. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -59,5 +67,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const maxRooms = roomsRaw === '' ? 200 : Number(roomsRaw);
   if (!Number.isInteger(maxRooms) || maxRooms < 1 || maxRooms > 10_000) throw new Error('MAX_ROOMS must be an integer between 1 and 10000');
 
-  return { port, production, publicUrl, trustProxy, maxRooms, dataDir, adminPassword, databaseUrl };
+  const slotRaw = env.INSTANCE_SLOT?.trim() ?? '';
+  const instanceSlot = slotRaw === '' ? undefined : Number(slotRaw);
+  if (instanceSlot !== undefined && (!Number.isInteger(instanceSlot) || instanceSlot < 0 || instanceSlot >= CODE_GROUPS.length)) {
+    throw new Error(`INSTANCE_SLOT must be an integer between 0 and ${CODE_GROUPS.length - 1} (or unset)`);
+  }
+
+  const drainRaw = env.DRAIN_MAX_MS?.trim() ?? '';
+  const drainMaxMs = drainRaw === '' ? DEFAULT_DRAIN_MAX_MS : Number(drainRaw);
+  if (!Number.isInteger(drainMaxMs) || drainMaxMs < 1 || drainMaxMs > MAX_TIMER_MS) {
+    throw new Error('DRAIN_MAX_MS must be a positive integer number of milliseconds');
+  }
+
+  return { port, production, publicUrl, trustProxy, maxRooms, dataDir, adminPassword, databaseUrl, instanceSlot, drainMaxMs };
 }

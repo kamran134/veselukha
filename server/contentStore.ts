@@ -59,6 +59,11 @@ export class ContentStore {
   private readonly backend: ContentBackend | null;
   private readonly warn: (message: string) => void;
   private readonly fileDir: string | null;
+  /** Database mode: `updated_at` of each edited set as last loaded or written. */
+  private readonly versions = new Map<ContentSet, string>();
+  /** Local edits started or finished: a poll that overlaps one is thrown away. */
+  private edits = 0;
+  private editing = 0;
 
   /** With `db` call `init()` before use: it loads the sets (and imports old files) asynchronously. */
   constructor(private readonly options: ContentStoreOptions) {
@@ -113,8 +118,46 @@ export class ContentStore {
         }
       }
     }
-    const raw = await backend.loadAll();
-    for (const set of CONTENT_SETS) if (raw[set] !== undefined) this.adopt(set, raw[set], `database set ${set}`);
+    await this.poll();
+  }
+
+  /**
+   * Database mode: reloads the sets whose `updated_at` changed, appeared or disappeared, so edits made
+   * through another process arrive here. Throws when the database cannot be read.
+   */
+  async poll(): Promise<void> {
+    const backend = this.backend;
+    if (!(backend instanceof PgContentBackend) || this.editing > 0) return;
+    const before = this.edits;
+    const found = await backend.versions();
+    for (const set of CONTENT_SETS) {
+      const version = found.get(set);
+      if (version === this.versions.get(set)) continue;
+      const raw = version === undefined ? undefined : await backend.load(set);
+      if (this.edits !== before) return; // edited here meanwhile; the next poll looks again
+      this.useBuiltin(set);
+      if (version === undefined) this.versions.delete(set);
+      else {
+        this.versions.set(set, version);
+        this.adopt(set, raw, `database set ${set}`);
+      }
+    }
+  }
+
+  private useBuiltin(set: ContentSet): void {
+    (this.lists as unknown as Record<ContentSet, unknown>)[set] = this.builtin[set];
+    this.custom[set] = false;
+  }
+
+  private async edit<T>(write: () => Promise<T>): Promise<T> {
+    this.edits++;
+    this.editing++;
+    try {
+      return await write();
+    } finally {
+      this.editing--;
+      this.edits++;
+    }
   }
 
   get<S extends ContentSet>(set: S): ContentItems[S] {
@@ -132,17 +175,22 @@ export class ContentStore {
   async replace(set: ContentSet, input: unknown): Promise<ReplaceResult> {
     const checked = validateItems(set, input);
     if (!checked.ok) return checked;
-    await this.backend?.save(set, checked.items);
-    (this.lists as unknown as Record<ContentSet, unknown>)[set] = checked.items;
-    this.custom[set] = true;
+    await this.edit(async () => {
+      const version = await this.backend?.save(set, checked.items);
+      if (version) this.versions.set(set, version);
+      (this.lists as unknown as Record<ContentSet, unknown>)[set] = checked.items;
+      this.custom[set] = true;
+    });
     return { ok: true, count: checked.items.length };
   }
 
   /** Drops the override and goes back to the built-in list. */
   async reset(set: ContentSet): Promise<void> {
-    await this.backend?.clear(set);
-    (this.lists as unknown as Record<ContentSet, unknown>)[set] = this.builtin[set];
-    this.custom[set] = false;
+    await this.edit(async () => {
+      await this.backend?.clear(set);
+      this.versions.delete(set);
+      this.useBuiltin(set);
+    });
   }
 }
 

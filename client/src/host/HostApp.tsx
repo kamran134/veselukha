@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HostState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRoomConnection } from '../hooks';
-import { request } from '../socket';
+import { leaveRoom, reconnect, request, switchRoom } from '../socket';
+import { HOST_KEY, readHostSession } from '../storage';
 import { Reconnecting } from '../ui';
 import { DrawHost } from './DrawHost';
 import { useHostFx } from './fx';
@@ -11,49 +12,61 @@ import { Lobby } from './Lobby';
 import { FunnyHost } from './FunnyHost';
 import { QuizHost } from './QuizHost';
 
-const KEY = 'veselukha.host';
-
-interface Saved {
-  code: string;
-  hostToken: string;
-}
-
-function readSaved(): Saved | null {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
-    return v && typeof v.code === 'string' && typeof v.hostToken === 'string' ? v : null;
-  } catch {
-    return null;
-  }
-}
+const BANNER_MS = 15_000;
 
 export function HostApp() {
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
+  /** Set when the server closed the room for an update: the next new room is announced. */
+  const updated = useRef(false);
+  const [banner, setBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!banner) return;
+    const id = setTimeout(() => setBanner(null), BANNER_MS);
+    return () => clearTimeout(id);
+  }, [banner]);
 
   const connect = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
     try {
-      const saved = readSaved();
+      const saved = readHostSession();
       if (saved) {
+        await switchRoom(saved.code);
         const r = await request('host:resume', saved);
         if (r.ok) return setError(null);
         // Only a dead room justifies a new one; on a transient failure keep the players' room.
         if (r.error !== 'bad_token' && r.error !== 'room_not_found') return setError(errorText(r.error));
-        sessionStorage.removeItem(KEY);
+        sessionStorage.removeItem(HOST_KEY);
       }
+      await switchRoom(null); // no room yet: any process may create it
       const r = await request<{ code: string; hostToken: string }>('host:create');
-      if (r.ok) {
-        sessionStorage.setItem(KEY, JSON.stringify({ code: r.code, hostToken: r.hostToken }));
-        setError(null);
-      } else setError(errorText(r.error));
+      if (!r.ok) return setError(errorText(r.error));
+      const session = { code: r.code, hostToken: r.hostToken };
+      sessionStorage.setItem(HOST_KEY, JSON.stringify(session));
+      setError(null);
+      if (updated.current) {
+        updated.current = false;
+        setBanner(r.code);
+      }
+      // Reconnect under the new code, so that the connection is routed like the players' ones. The
+      // `connect` it causes is ignored while busy, hence the resume here.
+      await switchRoom(r.code);
+      const back = await request('host:resume', session);
+      if (!back.ok) setError(errorText(back.error));
     } finally {
       busy.current = false;
     }
   }, []);
 
-  const { connected, closedByServer, state } = useRoomConnection<HostState>(() => void connect());
+  const onClosed = () => {
+    sessionStorage.removeItem(HOST_KEY);
+    updated.current = true;
+    setState(null);
+    leaveRoom(); // without a room; `connect` then creates a new one
+  };
+  const { connected, closedByServer, state, setState } = useRoomConnection<HostState>(() => void connect(), onClosed);
   useHostFx(state);
 
   const bg = state?.backgrounds.find((b) => b.id === state.background);
@@ -75,12 +88,17 @@ export function HostApp() {
           <h1 className="logo">Веселуха</h1>
           <p className="muted">{error ?? 'Создаём комнату…'}</p>
           {error ? (
-            <button className="btn" onClick={() => void connect()}>
+            <button className="btn" onClick={() => reconnect()}>
               Повторить
             </button>
           ) : null}
         </div>
       )}
+      {banner ? (
+        <p className="notice host-banner" role="status">
+          Игра обновилась. Новая комната: {banner}
+        </p>
+      ) : null}
       <SoundButton />
       {!connected || closedByServer ? <Reconnecting closedByServer={closedByServer} /> : null}
     </main>

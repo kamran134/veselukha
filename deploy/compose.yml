@@ -1,7 +1,41 @@
-# Production stack: the app and its PostgreSQL. The app port is published on loopback only: a TLS reverse proxy sits in front.
-# The database has no published port: only the app reaches it, over the compose network.
-# Settings come from deploy/.env (see .env.example). Rooms live in memory: run exactly one instance.
+# Production stack: PostgreSQL and up to 6 game processes ("slots" web0..web5, ports 3401..3406 on
+# loopback). Slots 0-2 form generation A, slots 3-5 generation B. A deploy starts the new generation
+# while the old one finishes its running games (see deploy/server-deploy.sh), so the slots have
+# profiles: a bare `docker compose up` starts only the database. Never use --remove-orphans casually.
+# Slot N creates only room codes of its letter group; nginx routes ?room=<code> to its slot
+# (deploy/nginx.conf.example). Settings come from deploy/.env (see .env.example).
 name: veselukha
+
+x-web-env: &web-env
+  DATABASE_URL: postgres://veselukha:${POSTGRES_PASSWORD}@db:5432/veselukha
+  PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in deploy/.env}
+  TRUST_PROXY: ${TRUST_PROXY:-1}
+  MAX_ROOMS: ${MAX_ROOMS:-200}
+  DATA_DIR: /data
+  # Empty switches the admin page off; otherwise at least 12 characters.
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+
+x-web: &web
+  restart: unless-stopped
+  init: true
+  depends_on:
+    db:
+      condition: service_healthy
+  volumes:
+    - data:/data
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 384m
+  cpus: 1.0
+  pids_limit: 128
+  stop_grace_period: 10s
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
 services:
   db:
     image: postgres:17-alpine
@@ -9,7 +43,7 @@ services:
     environment:
       POSTGRES_DB: veselukha
       POSTGRES_USER: veselukha
-      # Letters and digits only: it is also written into DATABASE_URL below.
+      # Letters and digits only: it is also written into DATABASE_URL.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -25,37 +59,43 @@ services:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
 
-  web:
+  web0:
+    <<: *web
+    profiles: [a]
     build: ..
-    image: ${IMAGE:-veselukha:latest}
-    restart: unless-stopped
-    init: true
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgres://veselukha:${POSTGRES_PASSWORD}@db:5432/veselukha
-      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in deploy/.env}
-      TRUST_PROXY: ${TRUST_PROXY:-1}
-      MAX_ROOMS: ${MAX_ROOMS:-200}
-      DATA_DIR: /data
-      # Empty switches the admin page off; otherwise at least 12 characters.
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-    ports:
-      - "127.0.0.1:${WEB_PORT:-3400}:3000"
-    volumes:
-      - data:/data
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    mem_limit: 384m
-    cpus: 1.0
-    pids_limit: 128
-    logging:
-      driver: json-file
-      options: { max-size: 10m, max-file: "3" }
+    image: ${IMAGE_A:-veselukha:latest}
+    environment: { <<: *web-env, INSTANCE_SLOT: "0" }
+    ports: ["127.0.0.1:3401:3000"]
+  web1:
+    <<: *web
+    profiles: [a]
+    image: ${IMAGE_A:-veselukha:latest}
+    environment: { <<: *web-env, INSTANCE_SLOT: "1" }
+    ports: ["127.0.0.1:3402:3000"]
+  web2:
+    <<: *web
+    profiles: [a]
+    image: ${IMAGE_A:-veselukha:latest}
+    environment: { <<: *web-env, INSTANCE_SLOT: "2" }
+    ports: ["127.0.0.1:3403:3000"]
+  web3:
+    <<: *web
+    profiles: [b]
+    image: ${IMAGE_B:-veselukha:latest}
+    environment: { <<: *web-env, INSTANCE_SLOT: "3" }
+    ports: ["127.0.0.1:3404:3000"]
+  web4:
+    <<: *web
+    profiles: [b]
+    image: ${IMAGE_B:-veselukha:latest}
+    environment: { <<: *web-env, INSTANCE_SLOT: "4" }
+    ports: ["127.0.0.1:3405:3000"]
+  web5:
+    <<: *web
+    profiles: [b]
+    image: ${IMAGE_B:-veselukha:latest}
+    environment: { <<: *web-env, INSTANCE_SLOT: "5" }
+    ports: ["127.0.0.1:3406:3000"]
 
 volumes:
   data:

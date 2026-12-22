@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -14,10 +15,12 @@ import {
   playerJoinSchema,
   playerResumeSchema,
   type Ack,
+  type RoomClosed,
 } from '../shared/protocol';
 import { createAdminRouter, createMediaRouter } from './admin';
+import { DbSessions, MemorySessions } from './adminSessions';
 import { BackgroundStore } from './backgrounds';
-import { ADMIN_PASSWORD_MIN } from './config';
+import { ADMIN_PASSWORD_MIN, DEFAULT_DRAIN_MAX_MS } from './config';
 import { ContentStore, ensureDataDir } from './contentStore';
 import type { Db } from './db/db';
 import { migrate } from './db/migrate';
@@ -28,6 +31,7 @@ import { DEFAULT_QUIZ_TIMING, loadQuestions, type Question, type QuizOptions } f
 import type { Requester } from './room';
 import { DEFAULT_ROOM_TIMING, type Room, type RoomTiming } from './room';
 import { RoomManager } from './roomManager';
+import { refuseWhileDraining } from './draining';
 import { pickLanAddress } from './lan';
 import { RateLimiter, clientIp, isOriginAllowed } from './security';
 import type { GameOptions, Schedule } from './games/types';
@@ -71,7 +75,19 @@ export interface AppOptions {
   historyMaxQueue?: number;
   /** Receives startup and history warnings. Defaults to console.warn. */
   warn?: (message: string) => void;
+  /** 0-5: new rooms get codes of this letter group only; unset: any letter. */
+  instanceSlot?: number;
+  /** While draining, rooms still open after this long are closed anyway. */
+  drainMaxMs?: number;
+  /** Called once after `drain()`, when the last room is gone and its goodbye messages had time to leave. */
+  onDrained?: () => void;
+  /** With a database: how often content edited by other processes is picked up. */
+  contentPollMs?: number;
 }
+
+/** Lets the `closed` messages reach the clients before the process closes its connections. */
+const DRAINED_DELAY_MS = 500;
+const CONTENT_POLL_MS = 30_000;
 
 const RECORDS_CACHE_MS = 30_000;
 
@@ -98,6 +114,8 @@ export interface RunningApp {
   manager: RoomManager;
   /** Resolves when the database is migrated and content is loaded (already resolved without a database). Rejects when that fails. */
   ready: Promise<void>;
+  /** Stops taking new traffic and lets running games finish (see docs/SPEC-scale.md). */
+  drain(): void;
   close(): Promise<void>;
 }
 
@@ -144,8 +162,27 @@ export function createApp(options: AppOptions = {}): RunningApp {
   const recorder = options.db
     ? new HistoryRecorder(options.db, { backoffMs: options.historyBackoffMs, maxQueue: options.historyMaxQueue, warn: options.warn })
     : null;
+  let pollTimer: NodeJS.Timeout | null = null;
+  let closed = false;
+  const startContentPoll = () => {
+    if (closed) return;
+    let polling = false;
+    pollTimer = setInterval(() => {
+      if (polling) return;
+      polling = true;
+      store
+        .poll()
+        .catch((err) => (options.warn ?? console.warn)(`content: poll failed: ${(err as Error).message.slice(0, 160)}`))
+        .finally(() => {
+          polling = false;
+        });
+    }, options.contentPollMs ?? CONTENT_POLL_MS);
+    pollTimer.unref();
+  };
   const ready: Promise<void> = options.db
-    ? migrate(options.db).then(() => store.init())
+    ? migrate(options.db)
+        .then(() => store.init())
+        .then(startContentPoll)
     : Promise.resolve();
   ready.catch(() => {}); // the caller handles it; this only prevents an unhandled-rejection crash in tests that never await it
   let recordsCache: { at: number; data: RecordsData } | null = null;
@@ -174,6 +211,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
     if (options.production) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
     next();
   });
+  // While draining this is never reached: the server answers 503 before Express (see draining.ts).
   app.get('/healthz', (_req, res) => {
     res.type('text/plain').send('ok');
   });
@@ -190,6 +228,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
         recordsCache = null;
       },
       backgrounds,
+      sessions: options.db ? new DbSessions(options.db, nowFn) : new MemorySessions(nowFn),
       now: nowFn,
       onBackgroundDeleted: (id) => manager.dropBackground(id),
       log: options.adminLog,
@@ -248,6 +287,12 @@ export function createApp(options: AppOptions = {}): RunningApp {
       cb(null, !restricted || isOriginAllowed(req.headers.origin, options.publicUrl!));
     },
   });
+  if (options.instanceSlot !== undefined) {
+    // The session id names the process, so the reverse proxy can send every long-polling request of a
+    // connection to the process that holds it (deploy/nginx.conf.example routes on the `s<slot>-` prefix).
+    const prefix = `s${options.instanceSlot}-`;
+    io.engine.generateId = () => prefix + crypto.randomBytes(15).toString('base64url');
+  }
 
   const baseUrl = (): string => {
     if (options.publicUrl) return options.publicUrl.replace(/\/+$/, '');
@@ -272,7 +317,22 @@ export function createApp(options: AppOptions = {}): RunningApp {
     baseUrl,
     onGameFinished: (summary) => recorder?.record(summary),
     onExpire,
-  }));
+    notifyClosed: (socketId) => {
+      io.to(socketId).emit('closed', { reason: 'server_updated' } satisfies RoomClosed);
+    },
+  }), options.instanceSlot);
+
+  // After Socket.IO has attached: the wrapper must sit in front of its listeners too.
+  refuseWhileDraining(
+    server,
+    ({ room, sid }) => {
+      if (!manager.isDraining) return false;
+      // An open long-polling session stays usable, so it can still receive `closed` after its room is gone.
+      if (sid !== null && Object.hasOwn((io.engine as unknown as { clients: object }).clients, sid)) return false;
+      return !(room !== null && manager.get(room));
+    },
+    () => manager.isDraining,
+  );
 
   io.on('connection', (socket) => {
     const ip = clientIp(socket.handshake.headers, socket.handshake.address, trustProxy);
@@ -305,6 +365,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
     };
 
     on(socket, 'host:create', z.unknown(), (): Ack<{ code: string; hostToken: string }> => {
+      if (manager.isDraining) return { ok: false, error: 'server_busy' };
       if (createLimit.isBlocked(ip)) return { ok: false, error: 'rate_limited' };
       if (manager.size() >= limits.maxRooms) return { ok: false, error: 'server_busy' };
       createLimit.record(ip);
@@ -382,12 +443,29 @@ export function createApp(options: AppOptions = {}): RunningApp {
     socket.on('disconnect', leave);
   });
 
+  const schedule = options.schedule ?? realSchedule;
+  let cancelDrainMax: (() => void) | null = null;
+  let cancelDrained: (() => void) | null = null;
+  const drain = () => {
+    if (manager.isDraining || closed) return;
+    cancelDrainMax = schedule(() => manager.closeAll(), options.drainMaxMs ?? DEFAULT_DRAIN_MAX_MS);
+    manager.drain(() => {
+      cancelDrainMax?.();
+      cancelDrained = schedule(() => options.onDrained?.(), DRAINED_DELAY_MS);
+    });
+  };
+
   return {
     server,
     io,
     manager,
     ready,
+    drain,
     close: async () => {
+      closed = true;
+      if (pollTimer) clearInterval(pollTimer);
+      cancelDrainMax?.();
+      cancelDrained?.();
       clearInterval(pruneTimer);
       manager.dispose();
       // Games that just finished may still be queued: give the writer a moment (never blocks for long).

@@ -8,7 +8,8 @@ export type RawSets = Partial<Record<ContentSetName, unknown>>;
 
 /** Where edited content is persisted. `get()` of the store never touches it: reads come from the store's cache. */
 export interface ContentBackend {
-  save(set: ContentSetName, items: unknown[]): void | Promise<void>;
+  /** The database backend returns the version stamp of what it wrote. */
+  save(set: ContentSetName, items: unknown[]): void | Promise<string | void>;
   clear(set: ContentSetName): void | Promise<void>;
 }
 
@@ -67,26 +68,32 @@ export class FileContentBackend implements ContentBackend {
 export class PgContentBackend implements ContentBackend {
   constructor(private readonly db: Db) {}
 
-  /** Sets that have a `content_sets` row, with their items in order. */
-  async loadAll(): Promise<RawSets> {
-    const sets = await this.db.query<{ set_name: ContentSetName }>('select set_name from content_sets');
-    const out: RawSets = {};
-    for (const { set_name } of sets.rows) {
-      const items = await this.db.query<{ data: unknown }>('select data from content_items where set_name = $1 order by position', [set_name]);
-      out[set_name] = items.rows.map((r) => r.data);
-    }
-    return out;
+  /** `updated_at` of every edited set, as text so no precision is lost. */
+  async versions(): Promise<Map<ContentSetName, string>> {
+    const res = await this.db.query<{ set_name: ContentSetName; version: string }>(
+      'select set_name, updated_at::text as version from content_sets',
+    );
+    return new Map(res.rows.map((r) => [r.set_name, r.version]));
+  }
+
+  /** The items of one set in order. */
+  async load(set: ContentSetName): Promise<unknown[]> {
+    const items = await this.db.query<{ data: unknown }>('select data from content_items where set_name = $1 order by position', [set]);
+    return items.rows.map((r) => r.data);
   }
 
   async hasSet(set: ContentSetName): Promise<boolean> {
     return (await this.db.query('select 1 from content_sets where set_name = $1', [set])).rows.length > 0;
   }
 
-  async save(set: ContentSetName, items: unknown[]): Promise<void> {
+  async save(set: ContentSetName, items: unknown[]): Promise<string> {
     try {
-      await this.db.tx(async (q) => {
+      return await this.db.tx(async (q) => {
         await q.query('delete from content_sets where set_name = $1', [set]); // cascades to the items
-        await q.query('insert into content_sets (set_name) values ($1)', [set]);
+        const inserted = await q.query<{ version: string }>(
+          'insert into content_sets (set_name) values ($1) returning updated_at::text as version',
+          [set],
+        );
         const CHUNK = 250;
         for (let from = 0; from < items.length; from += CHUNK) {
           const part = items.slice(from, from + CHUNK);
@@ -96,6 +103,7 @@ export class PgContentBackend implements ContentBackend {
             [set, part.map((_, k) => from + k), part.map((it) => String((it as { id: string }).id)), part.map((it) => JSON.stringify(it))],
           );
         }
+        return inserted.rows[0]!.version;
       });
     } catch (err) {
       throw new StorageError(`content: cannot write ${set} to the database: ${(err as Error).message}`);

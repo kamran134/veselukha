@@ -1,4 +1,45 @@
-# Replace game.example.com, the certificate paths and, if changed, the port (WEB_PORT in deploy/.env).
+# Replace game.example.com and the certificate paths. The app runs as up to 6 processes on ports
+# 3401-3406 (deploy/compose.yml). A request with ?room=<code> goes to the process owning that code
+# (by the code's first letter, see CODE_GROUPS in shared/protocol.ts); any other request goes to any
+# process. A stopped process refuses the connection and a draining one answers 503: nginx then
+# tries the next one, so deploys need no change here. max_fails=0: a 503 from a draining process
+# must not mark it down, it still serves its own rooms.
+
+upstream veselukha_any {
+    server 127.0.0.1:3401 max_fails=0;
+    server 127.0.0.1:3402 max_fails=0;
+    server 127.0.0.1:3403 max_fails=0;
+    server 127.0.0.1:3404 max_fails=0;
+    server 127.0.0.1:3405 max_fails=0;
+    server 127.0.0.1:3406 max_fails=0;
+}
+# One upstream per slot: the owner first, the others as backups (the room is then gone and the
+# process that answers says so).
+upstream veselukha_s0 { server 127.0.0.1:3401 max_fails=0; server 127.0.0.1:3402 max_fails=0 backup; server 127.0.0.1:3403 max_fails=0 backup; server 127.0.0.1:3404 max_fails=0 backup; server 127.0.0.1:3405 max_fails=0 backup; server 127.0.0.1:3406 max_fails=0 backup; }
+upstream veselukha_s1 { server 127.0.0.1:3402 max_fails=0; server 127.0.0.1:3401 max_fails=0 backup; server 127.0.0.1:3403 max_fails=0 backup; server 127.0.0.1:3404 max_fails=0 backup; server 127.0.0.1:3405 max_fails=0 backup; server 127.0.0.1:3406 max_fails=0 backup; }
+upstream veselukha_s2 { server 127.0.0.1:3403 max_fails=0; server 127.0.0.1:3401 max_fails=0 backup; server 127.0.0.1:3402 max_fails=0 backup; server 127.0.0.1:3404 max_fails=0 backup; server 127.0.0.1:3405 max_fails=0 backup; server 127.0.0.1:3406 max_fails=0 backup; }
+upstream veselukha_s3 { server 127.0.0.1:3404 max_fails=0; server 127.0.0.1:3401 max_fails=0 backup; server 127.0.0.1:3402 max_fails=0 backup; server 127.0.0.1:3403 max_fails=0 backup; server 127.0.0.1:3405 max_fails=0 backup; server 127.0.0.1:3406 max_fails=0 backup; }
+upstream veselukha_s4 { server 127.0.0.1:3405 max_fails=0; server 127.0.0.1:3401 max_fails=0 backup; server 127.0.0.1:3402 max_fails=0 backup; server 127.0.0.1:3403 max_fails=0 backup; server 127.0.0.1:3404 max_fails=0 backup; server 127.0.0.1:3406 max_fails=0 backup; }
+upstream veselukha_s5 { server 127.0.0.1:3406 max_fails=0; server 127.0.0.1:3401 max_fails=0 backup; server 127.0.0.1:3402 max_fails=0 backup; server 127.0.0.1:3403 max_fails=0 backup; server 127.0.0.1:3404 max_fails=0 backup; server 127.0.0.1:3405 max_fails=0 backup; }
+
+# An open connection (Engine.IO session id "s<slot>-...") stays with its process, then a room code
+# picks its owner, and anything else may go to any process. The first matching regex wins.
+map "$arg_sid:$arg_room" $veselukha_upstream {
+    "~^s0-"            veselukha_s0;
+    "~^s1-"            veselukha_s1;
+    "~^s2-"            veselukha_s2;
+    "~^s3-"            veselukha_s3;
+    "~^s4-"            veselukha_s4;
+    "~^s5-"            veselukha_s5;
+    "~*^[^:]*:[ABCD]"  veselukha_s0;
+    "~*^[^:]*:[EFGH]"  veselukha_s1;
+    "~*^[^:]*:[JKMN]"  veselukha_s2;
+    "~*^[^:]*:[PRST]"  veselukha_s3;
+    "~*^[^:]*:[UVW]"   veselukha_s4;
+    "~*^[^:]*:[XYZ]"   veselukha_s5;
+    default            veselukha_any;
+}
+
 server {
     listen 80;
     server_name game.example.com;
@@ -14,33 +55,30 @@ server {
 
     client_max_body_size 1m;
 
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 2s;
+    # A draining process answers 503 before doing anything, so even a POST is safe to send on.
+    proxy_next_upstream error http_503 non_idempotent;
+    proxy_next_upstream_tries 7;
+
     location / {
-        proxy_pass http://127.0.0.1:3400;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_pass http://$veselukha_upstream;
     }
 
     # Admin page: image uploads are up to 3 MB, content lists up to 2 MB (the app enforces both).
     location /api/admin/ {
         client_max_body_size 4m;
-        proxy_pass http://127.0.0.1:3400;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_pass http://$veselukha_upstream;
     }
 
     # Game traffic: WebSocket with long idle periods.
     location /socket.io/ {
-        proxy_pass http://127.0.0.1:3400;
-        proxy_http_version 1.1;
+        proxy_pass http://$veselukha_upstream;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 120s;
         proxy_send_timeout 120s;
         proxy_buffering off;

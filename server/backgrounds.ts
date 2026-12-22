@@ -41,11 +41,36 @@ export class BackgroundStore {
   readonly dir: string;
   private list: BackgroundRecord[] = [];
 
-  constructor(dataDir: string, warn: (m: string) => void = (m) => console.warn(m)) {
+  /** Identifies the version of index.json that `list` was read from. */
+  private stamp = '';
+
+  constructor(
+    dataDir: string,
+    private readonly warn: (m: string) => void = (m) => console.warn(m),
+  ) {
     this.dir = path.join(dataDir, 'backgrounds');
     fs.mkdirSync(this.dir, { recursive: true });
+    this.refresh();
+  }
+
+  /** Re-reads index.json when another process (or anything else) has written it since. */
+  private refresh(): void {
+    const index = path.join(this.dir, 'index.json');
+    let stamp = 'missing';
     try {
-      const raw: unknown = JSON.parse(fs.readFileSync(path.join(this.dir, 'index.json'), 'utf8'));
+      const st = fs.statSync(index);
+      stamp = `${st.mtimeMs}:${st.size}:${st.ino}`;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') return; // keep what we have
+    }
+    if (stamp === this.stamp) return;
+    this.stamp = stamp;
+    if (stamp === 'missing') {
+      this.list = [];
+      return;
+    }
+    try {
+      const raw: unknown = JSON.parse(fs.readFileSync(index, 'utf8'));
       if (Array.isArray(raw)) {
         this.list = raw.filter(
           (r): r is BackgroundRecord =>
@@ -60,16 +85,18 @@ export class BackgroundStore {
             fs.existsSync(path.join(this.dir, r.file)),
         );
       }
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') warn('backgrounds: index.json is unreadable, starting with an empty list');
+    } catch {
+      this.warn('backgrounds: index.json is unreadable, keeping the previous list');
     }
   }
 
   all(): BackgroundRecord[] {
+    this.refresh();
     return [...this.list];
   }
 
   find(id: string): BackgroundRecord | undefined {
+    this.refresh();
     return this.list.find((b) => b.id === id);
   }
 
@@ -77,6 +104,7 @@ export class BackgroundStore {
     if (data.length > MAX_BACKGROUND_BYTES) return { ok: false, error: 'too_large' };
     const ext = sniffImage(data);
     if (!ext) return { ok: false, error: 'bad_image' };
+    this.refresh(); // never write back a stale list
     if (this.list.length >= MAX_BACKGROUNDS) return { ok: false, error: 'too_many' };
     const file = `${crypto.randomBytes(16).toString('hex')}.${ext}`;
     const record: BackgroundRecord = { id: crypto.randomBytes(6).toString('hex'), name: cleanName(name), file, createdAt: Date.now() };

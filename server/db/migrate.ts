@@ -39,6 +39,12 @@ export const MIGRATIONS: Migration[] = [
       create index games_finished on games (finished_at desc);
     `,
   },
+  {
+    id: '002_admin_sessions',
+    sql: `
+      create table admin_sessions (token_hash text primary key, expires_at timestamptz not null);
+    `,
+  },
 ];
 
 /** Arbitrary constant: all veselukha processes take the same lock while migrating. */
@@ -46,7 +52,11 @@ const LOCK_KEY = 7_340_011;
 
 /** Applies pending migrations, each in its own transaction under an advisory lock. Returns the ids applied now. */
 export async function migrate(db: Db, migrations: Migration[] = MIGRATIONS): Promise<string[]> {
-  await db.query('create table if not exists schema_migrations (id text primary key, applied_at timestamptz not null default now())');
+  // Under the lock too: several processes may start on an empty database at the same moment.
+  await db.tx(async (q) => {
+    await q.query('select pg_advisory_xact_lock($1)', [LOCK_KEY]);
+    await q.query('create table if not exists schema_migrations (id text primary key, applied_at timestamptz not null default now())');
+  });
   const applied: string[] = [];
   for (const m of migrations) {
     await db.tx(async (q) => {

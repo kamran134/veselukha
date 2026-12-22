@@ -26,8 +26,9 @@ if (!page.ok || !(await page.text()).includes('id="root"')) fail(`/host answered
 const polling = await get('/socket.io/?EIO=4&transport=polling');
 if (!polling.ok) fail(`same-origin polling handshake answered ${polling.status}`);
 
-async function open() {
-  const s = io(base, { forceNew: true, transports: ['websocket'], reconnection: false, extraHeaders: { Origin: origin } });
+// `room` routes the connection to the process that owns the code (several processes behind a proxy).
+async function open(room) {
+  const s = io(base, { forceNew: true, transports: ['websocket'], reconnection: false, extraHeaders: { Origin: origin }, query: room ? { room } : {} });
   sockets.push(s);
   s.on('state', (state) => (s.last = state));
   await new Promise((resolve, reject) => {
@@ -49,11 +50,14 @@ const until = async (what, check) => {
   fail(`no ${what} within 5 s`);
 };
 
-const host = await open();
-const { code } = await ask(host, 'host:create');
+const creator = await open();
+const { code, hostToken } = await ask(creator, 'host:create');
+creator.disconnect();
+const host = await open(code);
+await ask(host, 'host:resume', { code, hostToken });
 const players = [];
 for (const name of ['Проверка 1', 'Проверка 2', 'Проверка 3']) {
-  const p = await open();
+  const p = await open(code);
   await ask(p, 'player:join', { code, name });
   players.push(p);
 }

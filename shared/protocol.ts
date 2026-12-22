@@ -5,6 +5,21 @@ export const CODE_ALPHABET = 'ABCDEFGHJKMNPRSTUVWXYZ';
 export const CODE_LENGTH = 4;
 export const NAME_MAX = 16;
 
+/** First letters of room codes, one group per instance slot (env INSTANCE_SLOT); covers CODE_ALPHABET exactly. */
+export const CODE_GROUPS = ['ABCD', 'EFGH', 'JKMN', 'PRST', 'UVW', 'XYZ'] as const;
+
+/** The slot that owns a room code, or null when the code does not start with a code letter. */
+export function codeGroup(code: string): number | null {
+  const first = code.trim().toUpperCase().charAt(0);
+  const i = first ? CODE_GROUPS.findIndex((g) => g.includes(first)) : -1;
+  return i < 0 ? null : i;
+}
+
+/** Event `closed`: the server removed the room and is about to disconnect this socket. */
+export interface RoomClosed {
+  reason: 'server_updated';
+}
+
 export const ERROR_CODES = [
   'bad_request',
   'server_error',

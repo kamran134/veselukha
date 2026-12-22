@@ -2,18 +2,12 @@ import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { MAX_PLAYERS, NAME_MAX, type PlayerState } from '../../../shared/protocol';
 import { errorText } from '../errors';
 import { useRoomConnection } from '../hooks';
-import { request } from '../socket';
+import { leaveRoom, request, switchRoom } from '../socket';
+import { LAST_CODE_KEY, normCode, playerTokenKey } from '../storage';
 import { Chip, Reconnecting, playersWord } from '../ui';
 import { DrawPlayer } from './DrawPlayer';
 import { FunnyPlayer } from './FunnyPlayer';
 import { QuizPlayer } from './QuizPlayer';
-
-const tokenKey = (code: string) => `veselukha.player.${code}`;
-const LAST = 'veselukha.lastCode';
-
-function normCode(s: string): string {
-  return s.trim().toUpperCase();
-}
 
 export function PlayerApp() {
   const [booting, setBooting] = useState(true);
@@ -23,19 +17,23 @@ export function PlayerApp() {
   const [busy, setBusy] = useState(false);
   const stateCode = useRef<string | null>(null);
   const resuming = useRef(false);
+  /** A join is switching rooms: the reconnect it causes must not resume the previous room. */
+  const joining = useRef(false);
+  const lastName = useRef('');
 
   const resume = useCallback(async () => {
-    if (resuming.current) return;
+    if (resuming.current || joining.current) return;
     resuming.current = true;
     try {
       const wanted = stateCode.current ?? normCode(new URLSearchParams(location.search).get('code') ?? '');
-      const candidate = wanted || localStorage.getItem(LAST) || '';
-      const token = candidate ? localStorage.getItem(tokenKey(candidate)) : null;
+      const candidate = wanted || localStorage.getItem(LAST_CODE_KEY) || '';
+      const token = candidate ? localStorage.getItem(playerTokenKey(candidate)) : null;
       if (!candidate || !token) return;
+      await switchRoom(candidate);
       const r = await request('player:resume', { code: candidate, playerToken: token });
       if (!r.ok) {
         if (r.error === 'bad_token' || r.error === 'room_not_found') {
-          localStorage.removeItem(tokenKey(candidate));
+          localStorage.removeItem(playerTokenKey(candidate));
           stateCode.current = null;
           setState(null);
           setError('Комната закрыта или вы из неё вышли. Войдите заново.');
@@ -47,18 +45,35 @@ export function PlayerApp() {
     }
   }, []);
 
-  const { connected, closedByServer, state, setState } = useRoomConnection<PlayerState>(() => void resume());
+  const onClosed = () => {
+    const gone = stateCode.current;
+    if (gone) localStorage.removeItem(playerTokenKey(gone));
+    localStorage.removeItem(LAST_CODE_KEY);
+    history.replaceState(null, '', '/');
+    stateCode.current = null;
+    setState(null);
+    setCode('');
+    setName((n) => n || lastName.current);
+    setError('Игра обновилась. Введите новый код с экрана.');
+    leaveRoom(); // the server is about to drop this connection; come back without a room
+  };
+
+  const { connected, closedByServer, state, setState } = useRoomConnection<PlayerState>(() => void resume(), onClosed);
   stateCode.current = state?.code ?? stateCode.current;
+  lastName.current = state?.you.name ?? lastName.current;
 
   const join = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    joining.current = true;
+    await switchRoom(code);
     const r = await request<{ code: string; playerToken: string }>('player:join', { code: normCode(code), name });
+    joining.current = false;
     setBusy(false);
     if (r.ok) {
-      localStorage.setItem(tokenKey(r.code), r.playerToken);
-      localStorage.setItem(LAST, r.code);
+      localStorage.setItem(playerTokenKey(r.code), r.playerToken);
+      localStorage.setItem(LAST_CODE_KEY, r.code);
       history.replaceState(null, '', '/');
     } else setError(errorText(r.error));
   };
