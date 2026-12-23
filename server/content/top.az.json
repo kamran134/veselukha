@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "azt001",
+    "question": "İnsan yuxudan duranda ilk nə edir?",
+    "answers": [
+      {
+        "text": "Telefona baxır",
+        "points": 37
+      },
+      {
+        "text": "Əl-üzünü yuyur",
+        "points": 23
+      },
+      {
+        "text": "Tualetə gedir",
+        "points": 15
+      },
+      {
+        "text": "Zəngli saatı söndürür",
+        "points": 9
+      },
+      {
+        "text": "Gərnəşir",
+        "points": 7
+      },
+      {
+        "text": "Su içir",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt002",
+    "question": "Evdən çıxanda ən çox nəyi unudurlar?",
+    "answers": [
+      {
+        "text": "Telefonu",
+        "points": 31
+      },
+      {
+        "text": "Açarı",
+        "points": 27
+      },
+      {
+        "text": "Çətiri",
+        "points": 14
+      },
+      {
+        "text": "Pul kisəsini",
+        "points": 11
+      },
+      {
+        "text": "Qulaqlığı",
+        "points": 8
+      },
+      {
+        "text": "Zibili atmağı",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt003",
+    "question": "İnsan işə niyə gecikir?",
+    "answers": [
+      {
+        "text": "Tıxac olub",
+        "points": 38
+      },
+      {
+        "text": "Yuxuya qalıb",
+        "points": 28
+      },
+      {
+        "text": "Avtobus gəlməyib",
+        "points": 12
+      },
+      {
+        "text": "Gec hazırlaşıb",
+        "points": 9
+      },
+      {
+        "text": "Uşağı bağçaya aparıb",
+        "points": 6
+      },
+      {
+        "text": "Getmək istəmir",
+        "points": 3
+      }
+    ]
+  },
+  {
+    "id": "azt004",
+    "question": "Azərbaycan toyunda nə mütləq olur?",
+    "answers": [
+      {
+        "text": "Yallı",
+        "points": 26
+      },
+      {
+        "text": "Gəlin",
+        "points": 22
+      },
+      {
+        "text": "Plov",
+        "points": 18
+      },
+      {
+        "text": "Tamada",
+        "points": 14
+      },
+      {
+        "text": "Xonça",
+        "points": 9
+      },
+      {
+        "text": "Küsən qohum",
+        "points": 6
+      }
+    ]
+  },
+  {
+    "id": "azt005",
+    "question": "Novruz deyəndə ağla nə gəlir?",
+    "answers": [
+      {
+        "text": "Səməni",
+        "points": 27
+      },
+      {
+        "text": "Tonqal",
+        "points": 23
+      },
+      {
+        "text": "Şəkərbura",
+        "points": 19
+      },
+      {
+        "text": "Paxlava",
+        "points": 14
+      },
+      {
+        "text": "Papaq atmaq",
+        "points": 8
+      },
+      {
+        "text": "Yumurta döyüşdürmək",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt006",
+    "question": "Çayın yanında nə verirlər?",
+    "answers": [
+      {
+        "text": "Mürəbbə",
+        "points": 31
+      },
+      {
+        "text": "Limon",
+        "points": 22
+      },
+      {
+        "text": "Kəllə qənd",
+        "points": 18
+      },
+      {
+        "text": "Şokolad",
+        "points": 12
+      },
+      {
+        "text": "Paxlava",
+        "points": 9
+      },
+      {
+        "text": "Peçenye",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt007",
+    "question": "Qonaq gələndə ev sahibi nə edir?",
+    "answers": [
+      {
+        "text": "Çay qoyur",
+        "points": 35
+      },
+      {
+        "text": "Süfrə açır",
+        "points": 24
+      },
+      {
+        "text": "Evi yığışdırır",
+        "points": 17
+      },
+      {
+        "text": "Yaxşı qabları çıxarır",
+        "points": 11
+      },
+      {
+        "text": "Paltarını dəyişir",
+        "points": 6
+      },
+      {
+        "text": "Uşaqları danlayır",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt008",
+    "question": "Çimərliyə nə aparırlar?",
+    "answers": [
+      {
+        "text": "Dəsmal",
+        "points": 27
+      },
+      {
+        "text": "Qarpız",
+        "points": 22
+      },
+      {
+        "text": "Su",
+        "points": 17
+      },
+      {
+        "text": "Günəş kremi",
+        "points": 13
+      },
+      {
+        "text": "Çətir",
+        "points": 10
+      },
+      {
+        "text": "Nərd",
+        "points": 6
+      }
+    ]
+  },
+  {
+    "id": "azt009",
+    "question": "Uşaqlar nədən qorxur?",
+    "answers": [
+      {
+        "text": "Qaranlıqdan",
+        "points": 34
+      },
+      {
+        "text": "İynədən",
+        "points": 23
+      },
+      {
+        "text": "Tək qalmaqdan",
+        "points": 15
+      },
+      {
+        "text": "İtdən",
+        "points": 12
+      },
+      {
+        "text": "Xoxandan",
+        "points": 8
+      },
+      {
+        "text": "Atasından",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt010",
+    "question": "Nə alacağını bilməyəndə nə hədiyyə edirlər?",
+    "answers": [
+      {
+        "text": "Pul",
+        "points": 34
+      },
+      {
+        "text": "Ətir",
+        "points": 21
+      },
+      {
+        "text": "Konfet",
+        "points": 16
+      },
+      {
+        "text": "Gül",
+        "points": 13
+      },
+      {
+        "text": "Stəkan dəsti",
+        "points": 8
+      },
+      {
+        "text": "Corab",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt011",
+    "question": "Qonşular nəyi çox səsli edir?",
+    "answers": [
+      {
+        "text": "Divarı deşir",
+        "points": 34
+      },
+      {
+        "text": "Musiqi dinləyir",
+        "points": 24
+      },
+      {
+        "text": "Dava edir",
+        "points": 17
+      },
+      {
+        "text": "Tappıldayır",
+        "points": 11
+      },
+      {
+        "text": "Uşaq ağladır",
+        "points": 7
+      },
+      {
+        "text": "Mebel çəkir",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt012",
+    "question": "Evdən çıxanda ana nə deyir?",
+    "answers": [
+      {
+        "text": "Əynini qalın geyin",
+        "points": 32
+      },
+      {
+        "text": "Çatanda zəng elə",
+        "points": 24
+      },
+      {
+        "text": "Nə vaxt gələcəksən?",
+        "points": 17
+      },
+      {
+        "text": "Yemək yemisən?",
+        "points": 13
+      },
+      {
+        "text": "Özündən muğayat ol",
+        "points": 8
+      },
+      {
+        "text": "Gələndə çörək al",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt013",
+    "question": "Qadın çantasında nə olur?",
+    "answers": [
+      {
+        "text": "Pomada",
+        "points": 30
+      },
+      {
+        "text": "Salfet",
+        "points": 21
+      },
+      {
+        "text": "Güzgü",
+        "points": 16
+      },
+      {
+        "text": "Açar",
+        "points": 13
+      },
+      {
+        "text": "Ətir",
+        "points": 10
+      },
+      {
+        "text": "Köhnə çeklər",
+        "points": 6
+      }
+    ]
+  },
+  {
+    "id": "azt014",
+    "question": "Maşının bardaçokunda nə olur?",
+    "answers": [
+      {
+        "text": "Sənədlər",
+        "points": 33
+      },
+      {
+        "text": "Salfet",
+        "points": 22
+      },
+      {
+        "text": "Adapter",
+        "points": 14
+      },
+      {
+        "text": "Eynək",
+        "points": 12
+      },
+      {
+        "text": "Qələm",
+        "points": 9
+      },
+      {
+        "text": "Köhnə cərimə qəbzi",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt015",
+    "question": "Evdə ən çox nəyi axtarırlar?",
+    "answers": [
+      {
+        "text": "Telefonu",
+        "points": 31
+      },
+      {
+        "text": "Pultu",
+        "points": 26
+      },
+      {
+        "text": "Açarı",
+        "points": 18
+      },
+      {
+        "text": "Corabın tayını",
+        "points": 12
+      },
+      {
+        "text": "Eynəyi",
+        "points": 7
+      },
+      {
+        "text": "Adapteri",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt016",
+    "question": "Nəyə pul xərcləməyə heyfin gəlir?",
+    "answers": [
+      {
+        "text": "Cəriməyə",
+        "points": 32
+      },
+      {
+        "text": "Taksiyə",
+        "points": 21
+      },
+      {
+        "text": "Dərmana",
+        "points": 16
+      },
+      {
+        "text": "Parkinqə",
+        "points": 13
+      },
+      {
+        "text": "Kommunala",
+        "points": 9
+      },
+      {
+        "text": "Paketə",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt017",
+    "question": "İnsan darıxanda nə edir?",
+    "answers": [
+      {
+        "text": "Telefonda oturur",
+        "points": 36
+      },
+      {
+        "text": "Yemək yeyir",
+        "points": 22
+      },
+      {
+        "text": "Yatır",
+        "points": 16
+      },
+      {
+        "text": "Seriala baxır",
+        "points": 12
+      },
+      {
+        "text": "Dostuna zəng edir",
+        "points": 8
+      },
+      {
+        "text": "Gəzməyə çıxır",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt018",
+    "question": "İlk görüşdə nə barədə danışmaq olmaz?",
+    "answers": [
+      {
+        "text": "Keçmiş sevgili",
+        "points": 38
+      },
+      {
+        "text": "Maaş",
+        "points": 20
+      },
+      {
+        "text": "Toy",
+        "points": 15
+      },
+      {
+        "text": "Xəstəlik",
+        "points": 11
+      },
+      {
+        "text": "Siyasət",
+        "points": 8
+      },
+      {
+        "text": "Borc",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt019",
+    "question": "İnsan bazar ertəsindən nəyə başlayır?",
+    "answers": [
+      {
+        "text": "Pəhrizə",
+        "points": 40
+      },
+      {
+        "text": "İdmana",
+        "points": 25
+      },
+      {
+        "text": "Siqareti atmağa",
+        "points": 13
+      },
+      {
+        "text": "İngilis dilinə",
+        "points": 9
+      },
+      {
+        "text": "Tez yatmağa",
+        "points": 6
+      },
+      {
+        "text": "Pul yığmağa",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt020",
+    "question": "Uşağı nəyə görə danlayırlar?",
+    "answers": [
+      {
+        "text": "Pis qiymətə görə",
+        "points": 31
+      },
+      {
+        "text": "Telefona görə",
+        "points": 24
+      },
+      {
+        "text": "Dağınıqlığa görə",
+        "points": 18
+      },
+      {
+        "text": "Davaya görə",
+        "points": 12
+      },
+      {
+        "text": "Yalana görə",
+        "points": 8
+      },
+      {
+        "text": "Yemək yemədiyinə görə",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt021",
+    "question": "Nənənin evində nə olur?",
+    "answers": [
+      {
+        "text": "Mürəbbə",
+        "points": 28
+      },
+      {
+        "text": "Xalça",
+        "points": 21
+      },
+      {
+        "text": "Kökə",
+        "points": 17
+      },
+      {
+        "text": "Köhnə şəkillər",
+        "points": 13
+      },
+      {
+        "text": "Nağıl",
+        "points": 10
+      },
+      {
+        "text": "Güldanlar",
+        "points": 6
+      }
+    ]
+  },
+  {
+    "id": "azt022",
+    "question": "İnternet kəsiləndə nə edirlər?",
+    "answers": [
+      {
+        "text": "Modemi söndürüb yandırır",
+        "points": 34
+      },
+      {
+        "text": "Provayderə zəng edir",
+        "points": 23
+      },
+      {
+        "text": "Mobil interneti açır",
+        "points": 17
+      },
+      {
+        "text": "Yatır",
+        "points": 11
+      },
+      {
+        "text": "Ailə ilə danışır",
+        "points": 7
+      },
+      {
+        "text": "Kitab oxuyur",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt023",
+    "question": "Qonşudan nə istəyirlər?",
+    "answers": [
+      {
+        "text": "Duz",
+        "points": 34
+      },
+      {
+        "text": "Soğan",
+        "points": 20
+      },
+      {
+        "text": "Çörək",
+        "points": 16
+      },
+      {
+        "text": "Alət",
+        "points": 12
+      },
+      {
+        "text": "Stul",
+        "points": 9
+      },
+      {
+        "text": "Vayfayın parolunu",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt024",
+    "question": "İmtahandan əvvəlki gecə tələbə nə edir?",
+    "answers": [
+      {
+        "text": "Oxuyur",
+        "points": 31
+      },
+      {
+        "text": "Şparqalka yazır",
+        "points": 23
+      },
+      {
+        "text": "Yatır",
+        "points": 16
+      },
+      {
+        "text": "Kofe içir",
+        "points": 12
+      },
+      {
+        "text": "Dua edir",
+        "points": 10
+      },
+      {
+        "text": "Tanış axtarır",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt025",
+    "question": "Evdə ən çox nə xarab olur?",
+    "answers": [
+      {
+        "text": "Kran",
+        "points": 29
+      },
+      {
+        "text": "Lampa",
+        "points": 23
+      },
+      {
+        "text": "Paltaryuyan",
+        "points": 16
+      },
+      {
+        "text": "Kombi",
+        "points": 13
+      },
+      {
+        "text": "Rozetka",
+        "points": 9
+      },
+      {
+        "text": "Qapı dəstəyi",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt026",
+    "question": "Kababa gedəndə ətdən başqa nə aparırlar?",
+    "answers": [
+      {
+        "text": "Kömür",
+        "points": 26
+      },
+      {
+        "text": "Pomidor-badımcan",
+        "points": 23
+      },
+      {
+        "text": "Çörək",
+        "points": 18
+      },
+      {
+        "text": "İçki və su",
+        "points": 14
+      },
+      {
+        "text": "Samovar",
+        "points": 9
+      },
+      {
+        "text": "Nərd",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt027",
+    "question": "Telefonda ən çox hansı yalanı deyirlər?",
+    "answers": [
+      {
+        "text": "Yoldayam",
+        "points": 39
+      },
+      {
+        "text": "İşim var",
+        "points": 21
+      },
+      {
+        "text": "Beş dəqiqəyə çatıram",
+        "points": 16
+      },
+      {
+        "text": "Xəstəyəm",
+        "points": 10
+      },
+      {
+        "text": "Səsin gəlmir",
+        "points": 7
+      },
+      {
+        "text": "İndi sənə yığırdım",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt028",
+    "question": "Ən əsəbi peşə hansıdır?",
+    "answers": [
+      {
+        "text": "Müəllim",
+        "points": 30
+      },
+      {
+        "text": "Həkim",
+        "points": 22
+      },
+      {
+        "text": "Taksi sürücüsü",
+        "points": 18
+      },
+      {
+        "text": "Polis",
+        "points": 13
+      },
+      {
+        "text": "Ofisiant",
+        "points": 8
+      },
+      {
+        "text": "Satıcı",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt029",
+    "question": "Siyahıda olmasa da, marketdən nə alırlar?",
+    "answers": [
+      {
+        "text": "Şokolad",
+        "points": 31
+      },
+      {
+        "text": "Çips",
+        "points": 23
+      },
+      {
+        "text": "Tum",
+        "points": 16
+      },
+      {
+        "text": "Saqqız",
+        "points": 12
+      },
+      {
+        "text": "Dondurma",
+        "points": 9
+      },
+      {
+        "text": "Endirimli mal",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt030",
+    "question": "Qonaq gedəndə nə edir?",
+    "answers": [
+      {
+        "text": "Qapıda yarım saat durur",
+        "points": 32
+      },
+      {
+        "text": "Təşəkkür edir",
+        "points": 22
+      },
+      {
+        "text": "Öpüşüb-görüşür",
+        "points": 17
+      },
+      {
+        "text": "Ayaqqabısını axtarır",
+        "points": 12
+      },
+      {
+        "text": "Öz evinə dəvət edir",
+        "points": 8
+      },
+      {
+        "text": "Payını götürür",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt031",
+    "question": "İnsan harada mahnı oxuyur?",
+    "answers": [
+      {
+        "text": "Duşda",
+        "points": 36
+      },
+      {
+        "text": "Maşında",
+        "points": 22
+      },
+      {
+        "text": "Toyda",
+        "points": 17
+      },
+      {
+        "text": "Karaokedə",
+        "points": 11
+      },
+      {
+        "text": "Mətbəxdə",
+        "points": 8
+      },
+      {
+        "text": "Dəniz kənarında",
+        "points": 3
+      }
+    ]
+  },
+  {
+    "id": "azt032",
+    "question": "İnsan gecə niyə yatmır?",
+    "answers": [
+      {
+        "text": "Fikir çəkir",
+        "points": 29
+      },
+      {
+        "text": "Telefona baxır",
+        "points": 26
+      },
+      {
+        "text": "Uşaq ağlayır",
+        "points": 15
+      },
+      {
+        "text": "Tünd çay içib",
+        "points": 12
+      },
+      {
+        "text": "İstidir",
+        "points": 9
+      },
+      {
+        "text": "Aşiq olub",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt033",
+    "question": "Valideynlər uşağı nə ilə qorxudur?",
+    "answers": [
+      {
+        "text": "Atana deyəcəyəm",
+        "points": 31
+      },
+      {
+        "text": "Telefonunu alacağam",
+        "points": 25
+      },
+      {
+        "text": "Xoxan gələcək",
+        "points": 15
+      },
+      {
+        "text": "Həkim iynə vuracaq",
+        "points": 13
+      },
+      {
+        "text": "Evdə qalacaqsan",
+        "points": 8
+      },
+      {
+        "text": "Polis aparacaq",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt034",
+    "question": "Pişik evdə tək qalanda nə edir?",
+    "answers": [
+      {
+        "text": "Yatır",
+        "points": 28
+      },
+      {
+        "text": "Yemək oğurlayır",
+        "points": 23
+      },
+      {
+        "text": "Divanı cırmaqlayır",
+        "points": 19
+      },
+      {
+        "text": "Stola çıxır",
+        "points": 13
+      },
+      {
+        "text": "Güldanı salır",
+        "points": 9
+      },
+      {
+        "text": "Pəncərədən baxır",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt035",
+    "question": "Bakı deyəndə ağla ilk nə gəlir?",
+    "answers": [
+      {
+        "text": "Külək",
+        "points": 31
+      },
+      {
+        "text": "Dəniz",
+        "points": 22
+      },
+      {
+        "text": "Qız qalası",
+        "points": 17
+      },
+      {
+        "text": "Alov qüllələri",
+        "points": 14
+      },
+      {
+        "text": "Tıxac",
+        "points": 9
+      },
+      {
+        "text": "Neft",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt036",
+    "question": "Qarpızın yanında nə yeyirlər?",
+    "answers": [
+      {
+        "text": "Pendir",
+        "points": 41
+      },
+      {
+        "text": "Çörək",
+        "points": 25
+      },
+      {
+        "text": "Heç nə",
+        "points": 14
+      },
+      {
+        "text": "Yemiş",
+        "points": 8
+      },
+      {
+        "text": "Üzüm",
+        "points": 5
+      },
+      {
+        "text": "Qoz",
+        "points": 3
+      }
+    ]
+  },
+  {
+    "id": "azt037",
+    "question": "Təyyarədə insanlar nə edir?",
+    "answers": [
+      {
+        "text": "Yatır",
+        "points": 32
+      },
+      {
+        "text": "Yemək yeyir",
+        "points": 21
+      },
+      {
+        "text": "Pəncərədən baxır",
+        "points": 17
+      },
+      {
+        "text": "Qorxur",
+        "points": 13
+      },
+      {
+        "text": "Kinoya baxır",
+        "points": 8
+      },
+      {
+        "text": "Şəkil çəkir",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt038",
+    "question": "Liftdə insanlar nə edir?",
+    "answers": [
+      {
+        "text": "Telefona baxır",
+        "points": 31
+      },
+      {
+        "text": "Susur",
+        "points": 22
+      },
+      {
+        "text": "Güzgüyə baxır",
+        "points": 19
+      },
+      {
+        "text": "Düyməni basır",
+        "points": 12
+      },
+      {
+        "text": "Salamlaşır",
+        "points": 8
+      },
+      {
+        "text": "Tələsir",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt039",
+    "question": "Nədən əl çəkmək çətindir?",
+    "answers": [
+      {
+        "text": "Şirniyyatdan",
+        "points": 29
+      },
+      {
+        "text": "Telefondan",
+        "points": 24
+      },
+      {
+        "text": "Çaydan",
+        "points": 17
+      },
+      {
+        "text": "Siqaretdən",
+        "points": 13
+      },
+      {
+        "text": "Yuxudan",
+        "points": 8
+      },
+      {
+        "text": "Qeybətdən",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt040",
+    "question": "İtirəndə heyfin gəlməyən şey nədir?",
+    "answers": [
+      {
+        "text": "Artıq çəki",
+        "points": 32
+      },
+      {
+        "text": "Qələm",
+        "points": 19
+      },
+      {
+        "text": "Corab",
+        "points": 16
+      },
+      {
+        "text": "Çətir",
+        "points": 12
+      },
+      {
+        "text": "Çek",
+        "points": 9
+      },
+      {
+        "text": "Pis dost",
+        "points": 6
+      }
+    ]
+  },
+  {
+    "id": "azt041",
+    "question": "Körpəni görəndə nə deyirlər?",
+    "answers": [
+      {
+        "text": "Maşallah",
+        "points": 38
+      },
+      {
+        "text": "Necə şirindir",
+        "points": 22
+      },
+      {
+        "text": "Atasına oxşayır",
+        "points": 15
+      },
+      {
+        "text": "Adı nədir?",
+        "points": 11
+      },
+      {
+        "text": "Neçə yaşı var?",
+        "points": 7
+      },
+      {
+        "text": "Yanağına bax",
+        "points": 4
+      }
+    ]
+  },
+  {
+    "id": "azt042",
+    "question": "Həyətdə kişilər nə edir?",
+    "answers": [
+      {
+        "text": "Nərd oynayır",
+        "points": 33
+      },
+      {
+        "text": "Domino oynayır",
+        "points": 23
+      },
+      {
+        "text": "Söhbət edir",
+        "points": 17
+      },
+      {
+        "text": "Maşın düzəldir",
+        "points": 12
+      },
+      {
+        "text": "Çay içir",
+        "points": 8
+      },
+      {
+        "text": "Futbola baxır",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt043",
+    "question": "Kim ilə mübahisə etmək mənasızdır?",
+    "answers": [
+      {
+        "text": "Arvadla",
+        "points": 29
+      },
+      {
+        "text": "Ana ilə",
+        "points": 22
+      },
+      {
+        "text": "Müdirlə",
+        "points": 18
+      },
+      {
+        "text": "Polislə",
+        "points": 13
+      },
+      {
+        "text": "Qayınana ilə",
+        "points": 10
+      },
+      {
+        "text": "Uşaqla",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt044",
+    "question": "Məzuniyyəti nə korlayır?",
+    "answers": [
+      {
+        "text": "Yağış",
+        "points": 28
+      },
+      {
+        "text": "Xəstəlik",
+        "points": 22
+      },
+      {
+        "text": "İşdən gələn zənglər",
+        "points": 18
+      },
+      {
+        "text": "Pulun qurtarması",
+        "points": 14
+      },
+      {
+        "text": "Pis otel",
+        "points": 9
+      },
+      {
+        "text": "Qohumların gəlişi",
+        "points": 5
+      }
+    ]
+  },
+  {
+    "id": "azt045",
+    "question": "İnsan nəyi gizlədir?",
+    "answers": [
+      {
+        "text": "Yaşını",
+        "points": 27
+      },
+      {
+        "text": "Maaşını",
+        "points": 24
+      },
+      {
+        "text": "Borcunu",
+        "points": 17
+      },
+      {
+        "text": "Sevgisini",
+        "points": 13
+      },
+      {
+        "text": "Xəstəliyini",
+        "points": 8
+      },
+      {
+        "text": "Telefonunun parolunu",
+        "points": 6
+      }
+    ]
+  }
+]

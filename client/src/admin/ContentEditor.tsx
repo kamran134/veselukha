@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GAME_TEXT } from '../../../shared/i18n';
-import { LIE_DECOYS, MIN_ITEMS, type ContentKind } from '../../../shared/protocol';
+import { LIE_DECOYS, MIN_ITEMS, TOP_LINES, type ContentKind } from '../../../shared/protocol';
 import { ApiError, api, errorMessage, type ItemIssue } from './api';
 
 export type { ContentKind };
@@ -11,7 +11,7 @@ interface Draft {
   /** Local key, never sent. */
   key: number;
   id?: string;
-  // quiz
+  // quiz (the question is also used by `top`)
   question: string;
   options: [string, string, string, string];
   correctIndex: number;
@@ -28,6 +28,8 @@ interface Draft {
   decoys: string[];
   // spy (with `category`), comma separated
   words: string;
+  // top (with `question`); points are kept as typed
+  answers: { text: string; points: string }[];
 }
 
 /** `field` names the input of the games whose item is a single line of text. */
@@ -39,6 +41,7 @@ const LABELS: Record<ContentKind, { noun: string; field?: string }> = {
   lie: { noun: 'утверждений' },
   spy: { noun: 'категорий' },
   chain: { noun: 'фраз', field: 'Фраза' },
+  top: { noun: 'вопросов' },
 };
 
 const commaList = (s: string): string[] =>
@@ -50,7 +53,7 @@ const commaList = (s: string): string[] =>
 let nextKey = 1;
 
 function emptyDraft(): Draft {
-  return { key: nextKey++, question: '', options: ['', '', '', ''], correctIndex: 0, category: '', fact: '', text: '', word: '', aliases: '', answer: '', decoys: Array<string>(LIE_DECOYS).fill(''), words: '' };
+  return { key: nextKey++, question: '', options: ['', '', '', ''], correctIndex: 0, category: '', fact: '', text: '', word: '', aliases: '', answer: '', decoys: Array<string>(LIE_DECOYS).fill(''), words: '', answers: Array.from({ length: TOP_LINES }, () => ({ text: '', points: '' })) };
 }
 
 const asString = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -74,6 +77,10 @@ function toDraft(raw: unknown): Draft {
     d.decoys = d.decoys.map((_, i) => asString(decoys[i]));
   }
   d.words = Array.isArray(o.words) ? o.words.map(asString).join(', ') : '';
+  if (Array.isArray(o.answers)) {
+    const answers = o.answers as ({ text?: unknown; points?: unknown } | null)[];
+    d.answers = d.answers.map((_, i) => ({ text: asString(answers[i]?.text), points: typeof answers[i]?.points === 'number' ? String(answers[i].points) : '' }));
+  }
   return d;
 }
 
@@ -83,6 +90,9 @@ function toItem(set: ContentKind, d: Draft): Record<string, unknown> {
     return { ...id, category: d.category.trim(), question: d.question, options: d.options, correctIndex: d.correctIndex, ...(d.fact.trim() ? { fact: d.fact } : {}) };
   }
   if (set === 'spy') return { ...id, category: d.category.trim(), words: commaList(d.words) };
+  if (set === 'top') {
+    return { ...id, question: d.question, answers: d.answers.map((a) => ({ text: a.text, points: a.points.trim() === '' ? null : Number(a.points) })) };
+  }
   const aliases = commaList(d.aliases);
   if (set === 'lie') return { ...id, text: d.text, answer: d.answer, ...(aliases.length ? { aliases } : {}), decoys: d.decoys };
   if (set !== 'draw') return { ...id, text: d.text };
@@ -99,6 +109,8 @@ function searchText(set: ContentKind, d: Draft): string {
           ? [d.text, d.answer, d.aliases, ...d.decoys]
           : set === 'spy'
             ? [d.category, d.words]
+            : set === 'top'
+              ? [d.question, ...d.answers.map((a) => a.text)]
             : [d.text];
   return parts.join(' ').toLowerCase();
 }
@@ -309,6 +321,19 @@ export function ContentEditor({ set, onDirty }: { set: ContentSet; onDirty: (set
                 <>
                   <input className="input" aria-label="Категория" placeholder="Категория" value={d.category} onChange={(e) => update(d.key, { category: e.target.value })} />
                   <input className="input" aria-label="Слова через запятую" placeholder="Слова через запятую" value={d.words} onChange={(e) => update(d.key, { words: e.target.value })} />
+                </>
+              ) : kind === 'top' ? (
+                <>
+                  <input className="input" aria-label="Вопрос" placeholder="Вопрос" value={d.question} onChange={(e) => update(d.key, { question: e.target.value })} />
+                  {d.answers.map((a, k) => {
+                    const change = (patch: Partial<Draft['answers'][number]>) => update(d.key, { answers: d.answers.map((x, j) => (j === k ? { ...x, ...patch } : x)) });
+                    return (
+                      <div key={k} className="top-answer">
+                        <input className="input" aria-label={`Ответ ${k + 1}`} placeholder={`Ответ ${k + 1}`} value={a.text} onChange={(e) => change({ text: e.target.value })} />
+                        <input className="input" type="number" min={1} max={99} inputMode="numeric" aria-label={`Очки ответа ${k + 1}`} placeholder="Очки" value={a.points} onChange={(e) => change({ points: e.target.value })} />
+                      </div>
+                    );
+                  })}
                 </>
               ) : kind !== 'draw' ? (
                 <input className="input" aria-label={label.field} placeholder={label.field} value={d.text} onChange={(e) => update(d.key, { text: e.target.value })} />

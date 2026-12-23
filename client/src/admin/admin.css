@@ -17,6 +17,7 @@
 .admin .answer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; }
 .admin .answer input[type='radio'] { width: 1.3em; height: 1.3em; accent-color: var(--good); }
 .admin .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admin .top-answer { display: grid; grid-template-columns: minmax(0, 1fr) 6.5em; gap: 8px; }
 .admin .row-del { min-width: 40px; padding: 0 10px; }
 .admin .upload .input { max-width: 280px; }
 .admin .thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }

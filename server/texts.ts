@@ -21,12 +21,13 @@ export interface ServerText {
   spyFormat(min: number, max: number, word: number): string;
   repeatedWordInLine: string;
   repeatedCategory: string;
+  topFormat(question: number, answer: number): string;
   phraseTooLong(max: number): string;
   tooFew(game: CustomGame, min: number): string;
 }
 
-const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов', who: 'вопросов', lie: 'вопросов', spy: 'категорий', chain: 'фраз' };
-const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz', who: 'sual', lie: 'sual', spy: 'kateqoriya', chain: 'ifadə' };
+const RU_NOUN: Record<CustomGame, string> = { quiz: 'вопросов', funny: 'заданий', draw: 'слов', who: 'вопросов', lie: 'вопросов', spy: 'категорий', chain: 'фраз', top: 'вопросов' };
+const AZ_NOUN: Record<CustomGame, string> = { quiz: 'sual', funny: 'tapşırıq', draw: 'söz', who: 'sual', lie: 'sual', spy: 'kateqoriya', chain: 'ifadə', top: 'sual' };
 
 export const SERVER_TEXT: Record<Lang, ServerText> = {
   ru: {
@@ -47,6 +48,7 @@ export const SERVER_TEXT: Record<Lang, ServerText> = {
     spyFormat: (min, max, word) => `Нужен формат: категория: слово, слово, … — от ${min} до ${max} слов, каждое не длиннее ${word} символов.`,
     repeatedWordInLine: 'Слова в строке не должны повторяться.',
     repeatedCategory: 'Такая категория уже есть выше.',
+    topFormat: (question, answer) => `Нужен формат: вопрос | 6 ответов через |, от самого популярного. Вопрос не длиннее ${question} символов, ответ — ${answer}.`,
     phraseTooLong: (max) => `Фраза не длиннее ${max} символов.`,
     tooFew: (game, min) => `Для режима «Только свои» нужно минимум ${min} ${RU_NOUN[game]}.`,
   },
@@ -68,6 +70,7 @@ export const SERVER_TEXT: Record<Lang, ServerText> = {
     spyFormat: (min, max, word) => `Format belə olmalıdır: kateqoriya: söz, söz, … — ${min}-${max} söz, hər biri ən çoxu ${word} simvol.`,
     repeatedWordInLine: 'Sətirdəki sözlər təkrarlanmamalıdır.',
     repeatedCategory: 'Bu kateqoriya yuxarıda artıq var.',
+    topFormat: (question, answer) => `Format belə olmalıdır: sual | ən məşhurundan başlayaraq 6 cavab, | ilə ayrılmış. Sual ən çoxu ${question}, cavab ən çoxu ${answer} simvol.`,
     phraseTooLong: (max) => `İfadə ən çoxu ${max} simvol ola bilər.`,
     tooFew: (game, min) => `«Yalnız özünküləriniz» rejimi üçün ən azı ${min} ${AZ_NOUN[game]} lazımdır.`,
   },

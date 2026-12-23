@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RoomState } from '../shared/protocol';
 import { DEFAULT_ROOM_TIMING, Room } from '../server/room';
-import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories, CHAIN_OPTS } from './helpers';
+import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories, CHAIN_OPTS, TOP_OPTS, fakeTop } from './helpers';
 
 function setup() {
   const clock = new FakeClock();
@@ -18,7 +18,7 @@ function setup() {
     random: seeded(3),
     schedule: clock.schedule,
     timing: DEFAULT_ROOM_TIMING,
-    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), 3), funny: FUNNY_OPTS(fakePrompts(12), 3), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)), chain: CHAIN_OPTS(fakePrompts(40)) }),
+    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), 3), funny: FUNNY_OPTS(fakePrompts(12), 3), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)), chain: CHAIN_OPTS(fakePrompts(40)), top: TOP_OPTS(fakeTop(12)) }),
     baseUrl: () => 'http://x',
     onExpire,
   });
@@ -223,14 +223,14 @@ describe('Room per-game start rules', () => {
     const a = addPlayer('A');
     const b = addPlayer('B');
     const can = (s: RoomState) => Object.fromEntries(s.games.map((g) => [g.id, g.canStart]));
-    expect(can(room.hostState())).toEqual({ quiz: true, draw: false, funny: false, who: false, lie: false, spy: false, chain: false });
-    expect(can(room.playerState(a.player))).toEqual({ quiz: true, draw: false, funny: false, who: false, lie: false, spy: false, chain: false });
-    expect(can(room.playerState(b.player))).toEqual({ quiz: false, draw: false, funny: false, who: false, lie: false, spy: false, chain: false }); // not the VIP
+    expect(can(room.hostState())).toEqual({ quiz: true, draw: false, funny: false, who: false, lie: false, spy: false, chain: false, top: false });
+    expect(can(room.playerState(a.player))).toEqual({ quiz: true, draw: false, funny: false, who: false, lie: false, spy: false, chain: false, top: false });
+    expect(can(room.playerState(b.player))).toEqual({ quiz: false, draw: false, funny: false, who: false, lie: false, spy: false, chain: false, top: false }); // not the VIP
     expect(room.hostState().games.find((g) => g.id === 'funny')).toMatchObject({ minPlayers: 3, enabled: true });
     expect(room.startGame({ role: 'host' }, 'funny')).toEqual({ ok: false, error: 'not_enough_players' });
     addPlayer('C');
     expect(can(room.hostState()).funny).toBe(true);
     expect(room.startGame({ role: 'host' }, 'funny')).toEqual({ ok: true });
-    expect(can(room.hostState())).toEqual({ quiz: false, draw: false, funny: false, who: false, lie: false, spy: false, chain: false });
+    expect(can(room.hostState())).toEqual({ quiz: false, draw: false, funny: false, who: false, lie: false, spy: false, chain: false, top: false });
   });
 });

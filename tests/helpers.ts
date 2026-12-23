@@ -5,6 +5,7 @@ import type { FunnyOptions, Prompt } from '../server/games/funny';
 import type { LieItem, LieOptions } from '../server/games/lie';
 import type { SpyItem, SpyOptions } from '../server/games/spy';
 import type { Question, QuizOptions } from '../server/games/quiz';
+import type { TopItem, TopOptions } from '../server/games/top';
 import type { WhoOptions } from '../server/games/who';
 
 export class FakeClock {
@@ -124,6 +125,17 @@ export const SPY_OPTS = (items: SpyItem[], rounds = 5): SpyOptions => ({
   revealMs: 10_000,
   scoreboardMs: 5_000,
 });
+
+/** Question i is "вопрос<i>?", its answers are "ответ<i>-0".."ответ<i>-5" with points 34, 24, 16, 11, 7, 4. */
+export function fakeTop(n: number): TopItem[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `top${i}`,
+    question: `вопрос${i}?`,
+    answers: [34, 24, 16, 11, 7, 4].map((points, k) => ({ text: `ответ${i}-${k}`, points })),
+  }));
+}
+
+export const TOP_OPTS = (items: TopItem[]): TopOptions => ({ items, conferMs: 20_000, run1Ms: 30_000, run2Ms: 40_000 });
 
 export const CHAIN_OPTS = (prompts: Prompt[]): ChainOptions => ({
   prompts,

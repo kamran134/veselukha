@@ -13,6 +13,7 @@ import { FunnyPlayer } from './FunnyPlayer';
 import { LiePlayer } from './LiePlayer';
 import { QuizPlayer } from './QuizPlayer';
 import { SpyPlayer } from './SpyPlayer';
+import { TopPlayer } from './TopPlayer';
 import { WhoPlayer } from './WhoPlayer';
 
 export function PlayerApp() {
@@ -152,6 +153,8 @@ function GameScreen({ state, game }: { state: PlayerState; game: GamePlayerView 
       return <LiePlayer state={state} game={game} />;
     case 'spy':
       return <SpyPlayer state={state} game={game} />;
+    case 'top':
+      return <TopPlayer state={state} game={game} />;
     case 'chain':
       return <ChainPlayer state={state} game={game} />;
     default:

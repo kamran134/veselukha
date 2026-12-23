@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { io, type Socket } from 'socket.io-client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, type AppOptions, type RunningApp } from '../server/app';
-import type { Ack, DrawPlayerView, HostState, LieHostView, PlayerState, QuizPlayerView, RoomState, SpyHostView, SpyPlayerView, WhoHostView } from '../shared/protocol';
+import type { Ack, DrawPlayerView, HostState, LieHostView, PlayerState, QuizPlayerView, RoomState, SpyHostView, SpyPlayerView, TopHostView, TopPlayerView, WhoHostView } from '../shared/protocol';
 import { fakeQuestions, fakeWords, rightIndex } from './helpers';
 
 let apps: RunningApp[] = [];
@@ -119,7 +119,7 @@ describe('rooms over real sockets', () => {
       expect(await p.req('game:input', { payload: { answer: right } })).toEqual({ ok: true });
     }
     const rev = await a.c.waitFor<PlayerState>((s) => s.game?.phase === 'reveal');
-    const score = rev.game!.me.score;
+    const score = (rev.game as QuizPlayerView).me.score;
     expect(score).toBeGreaterThanOrEqual(500);
     if (!a.r.ok) throw new Error('join failed');
     a.c.close();
@@ -127,7 +127,7 @@ describe('rooms over real sockets', () => {
     expect(await back.req('player:resume', { code, playerToken: a.r.playerToken })).toMatchObject({ ok: true });
     const s = await back.waitFor<PlayerState>((x) => !!x.game);
     expect(s.you.name).toBe('A');
-    expect(s.game!.me.score).toBe(score);
+    expect((s.game as QuizPlayerView).me.score).toBe(score);
     expect(await back.req('player:resume', { code, playerToken: 'wrong' })).toEqual({ ok: false, error: 'bad_token' });
   });
 
@@ -479,6 +479,53 @@ describe('lie and spy over real sockets', () => {
     }
     const fin = await host.waitFor<HostState>((s) => s.game?.phase === 'final');
     expect((fin.game as SpyHostView).standings).toHaveLength(3);
+    expect(await host.req('game:toLobby')).toEqual({ ok: true });
+  });
+});
+
+describe('popular answers over real sockets', () => {
+  it('plays a full game with a live MC to the final', async () => {
+    const { url } = await start({ top: { conferMs: 3000, run1Ms: 3000, run2Ms: 3000 } });
+    const { host, code } = await newRoom(url);
+    const players = [];
+    for (const n of ['A', 'B', 'C', 'D', 'E']) players.push(await joinPlayer(url, code, n));
+    expect(await host.req('game:start', { gameId: 'top' })).toEqual({ ok: true });
+    const mc = players[0]!.c;
+    const view = async (phase: string) => (await mc.waitFor<PlayerState>((s) => s.game?.game === 'top' && s.game.phase === phase)).game as TopPlayerView;
+    /** Sends one MC action and waits for the state that follows it. */
+    const act = async (input: Record<string, unknown>) => {
+      const rev = () => (mc.last as PlayerState & { game: TopPlayerView }).game.mc!.rev;
+      const before = rev();
+      expect(await mc.req('game:input', { payload: input.type === 'pick' ? input : { ...input, rev: before } })).toEqual({ ok: true });
+      await mc.waitFor<PlayerState>(() => rev() > before);
+    };
+    await view('setup');
+    await act({ type: 'next' });
+    for (let round = 0; round < 3; round++) {
+      await act({ type: 'next' });
+      const pair = (await view('faceoff')).pair!;
+      const ids = players.map((p) => (p.r.ok ? p.r.playerId : ''));
+      expect(await players[ids.indexOf(pair[0])]!.c.req('game:input', { payload: { type: 'buzz' } })).toEqual({ ok: true });
+      await mc.waitFor<PlayerState>((s) => s.game?.game === 'top' && s.game.active === 0);
+      for (let line = 0; line < 6; line++) await act({ type: 'open', line });
+      await view('roundEnd');
+      await act({ type: 'next' });
+    }
+    await act({ type: 'next' }); // confer
+    await act({ type: 'next' }); // reverse
+    await act({ type: 'miss' });
+    await act({ type: 'miss' });
+    await act({ type: 'next' }); // bigPick
+    await act({ type: 'next' }); // run1
+    for (let question = 0; question < 5; question++) await act({ type: 'pick', question, line: 0 });
+    await act({ type: 'next' }); // show1
+    await act({ type: 'next' }); // run2
+    for (let question = 0; question < 5; question++) await act({ type: 'pick', question, line: 1 });
+    await act({ type: 'next' }); // show2
+    await act({ type: 'next' }); // final
+    const fin = await host.waitFor<HostState>((s) => s.game?.phase === 'final');
+    expect((fin.game as TopHostView).standings).toHaveLength(4);
+    expect((fin.game as TopHostView).winner).toBe(0);
     expect(await host.req('game:toLobby')).toEqual({ ok: true });
   });
 });

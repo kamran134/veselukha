@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import type { GameHostView, HostState } from '../../../shared/protocol';
+import type { GameHostView, HostState, TopFxKind } from '../../../shared/protocol';
 
 /* ---------------------------------------------------------------------------
  * Sound engine: every sound is synthesised with the Web Audio API.
@@ -16,7 +16,10 @@ export type SoundName =
   | 'close'
   | 'correct'
   | 'scores'
-  | 'fanfare';
+  | 'fanfare'
+  | 'wrong'
+  | 'buzz'
+  | 'repeat';
 
 const STORAGE_KEY = 'veselukha.sound';
 const MASTER_VOLUME = 0.5;
@@ -204,6 +207,30 @@ function noise(c: AudioContext, t: number, dur: number, filter: { type: BiquadFi
   src.stop(t + dur + 0.05);
 }
 
+/** How long the `wrong` sound lasts; a sound that follows it waits this long. */
+export const WRONG_MS = 900;
+
+/** A held, detuned low pair with a short falling end. */
+function buzzer(c: AudioContext, t: number) {
+  const end = t + WRONG_MS / 1000;
+  for (const freq of [110, 117]) {
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.setValueAtTime(freq, end - 0.2);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.7, end);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.42, t + 0.01);
+    g.gain.setValueAtTime(0.42, end - 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    g.connect(master!);
+    o.connect(g);
+    o.start(t);
+    o.stop(end + 0.05);
+  }
+}
+
 const N = { C4: 261.6, E4: 329.6, G4: 392, C5: 523.3, E5: 659.3, G5: 784, C6: 1046.5, E6: 1318.5 };
 
 const SOUNDS: Record<SoundName, (c: AudioContext, t: number) => void> = {
@@ -237,6 +264,15 @@ const SOUNDS: Record<SoundName, (c: AudioContext, t: number) => void> = {
     tone(c, t, 2093, 0.3, { peak: 0.1 });
   },
   scores: (c, t) => tone(c, t, 300, 0.7, { type: 'triangle', peak: 0.22, endFreq: 1000 }),
+  wrong: buzzer,
+  buzz: (c, t) => {
+    tone(c, t, 1760, 0.28, { type: 'triangle', peak: 0.35 });
+    tone(c, t, 2637, 0.2, { peak: 0.18 });
+  },
+  repeat: (c, t) => {
+    tone(c, t, 220, 0.11, { type: 'square', peak: 0.18 });
+    tone(c, t + 0.17, 220, 0.11, { type: 'square', peak: 0.18 });
+  },
   fanfare: (c, t) => {
     const melody: [number, number, number][] = [
       [N.G4, 0, 0.15],
@@ -255,8 +291,8 @@ const SOUNDS: Record<SoundName, (c: AudioContext, t: number) => void> = {
   },
 };
 
-/** Plays a sound; never throws and does nothing when muted, unsupported or not yet unlocked. */
-export function play(name: SoundName) {
+/** Plays a sound, optionally later; never throws and does nothing when muted, unsupported or not yet unlocked. */
+export function play(name: SoundName, delayMs = 0) {
   try {
     if (isMuted()) return;
     if (name === 'submit') {
@@ -266,7 +302,7 @@ export function play(name: SoundName) {
     }
     const c = getCtx();
     if (!c || !master || c.state !== 'running') return;
-    SOUNDS[name](c, c.currentTime + 0.01);
+    SOUNDS[name](c, c.currentTime + 0.01 + delayMs / 1000);
   } catch {
     /* audio is decoration: ignore failures */
   }
@@ -296,6 +332,8 @@ export function isTimed(g: GameHostView): boolean {
       return g.phase === 'clue1' || g.phase === 'clue2' || g.phase === 'vote' || g.phase === 'guess';
     case 'chain':
       return g.phase === 'write' || g.phase === 'draw';
+    case 'top':
+      return g.phase === 'confer' || g.phase === 'run1' || g.phase === 'run2';
   }
 }
 
@@ -341,8 +379,24 @@ function actedCount(g: GameHostView): number {
       return g.phase === 'clue1' || g.phase === 'clue2' ? g.submitted.length : g.phase === 'vote' ? g.voted.length : 0;
     case 'chain':
       return g.phase === 'write' || g.phase === 'draw' ? g.ready.length : 0;
+    case 'top':
+      return 0;
   }
 }
+
+/** The popular answers game is driven by a person: its sounds come from the server's events only. */
+const TOP_SOUNDS: Record<TopFxKind, SoundName> = {
+  round: 'round',
+  question: 'submit',
+  buzz: 'buzz',
+  open: 'correct',
+  miss: 'wrong',
+  bank: 'scores',
+  repeat: 'repeat',
+  picked: 'submit',
+  reveal: 'reveal',
+  final: 'fanfare',
+};
 
 type FeedEntry = { playerId: string; text: string | null; close: boolean };
 
@@ -373,6 +427,7 @@ export function detectSounds(prev: HostState | null, next: HostState): SoundName
     return next.players.some((p) => !known.has(p.id)) ? ['join'] : [];
   }
   if (!pg || pg.game !== g.game) return ['start'];
+  if (g.game === 'top' && pg.game === 'top') return g.fx.n > pg.fx.n ? g.fx.kinds.map((k) => TOP_SOUNDS[k]) : [];
   if (phaseKey(pg) !== phaseKey(g)) {
     const s = phaseSound(g);
     return s ? [s] : [];
@@ -419,7 +474,8 @@ export function useHostFx(state: HostState | null) {
 
   useEffect(() => {
     if (!state) return;
-    for (const s of detectSounds(prev.current, state)) play(s);
+    const sounds = detectSounds(prev.current, state);
+    sounds.forEach((s, i) => play(s, sounds[i - 1] === 'wrong' ? WRONG_MS : 0));
     prev.current = state;
 
     const g = state.game;

@@ -12,6 +12,9 @@ import {
   SPY_MAX_WORDS,
   SPY_MIN_WORDS,
   SPY_WORD_MAX,
+  TOP_ANSWER_MAX,
+  TOP_LINES,
+  TOP_QUESTION_MAX,
 } from '../shared/protocol';
 import { CONTENT_SETS, FileContentBackend, PgContentBackend, splitSet, type ContentBackend, type ContentKind, type ContentSetName } from './contentBackends';
 import type { Db } from './db/db';
@@ -20,6 +23,7 @@ import { promptsSchema, type Prompt } from './games/funny';
 import { lieItemsSchema, lieKey, tidyLie, type LieItem } from './games/lie';
 import { questionsSchema, type Question } from './games/quiz';
 import { spyItemsSchema, type SpyItem } from './games/spy';
+import { topItemsSchema, type TopItem } from './games/top';
 import type { Lang } from '../shared/i18n';
 import { SERVER_TEXT } from './texts';
 
@@ -34,6 +38,7 @@ interface RuItems {
   lie: LieItem[];
   spy: SpyItem[];
   chain: Prompt[];
+  top: TopItem[];
 }
 export type ContentItems = RuItems & { [K in ContentKind as `${K}.az`]: RuItems[K] };
 /** A missing Azerbaijani list falls back to the Russian one. */
@@ -59,7 +64,7 @@ export interface ContentStoreOptions {
   db?: Db;
 }
 
-const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema, who: promptsSchema, lie: lieItemsSchema, spy: spyItemsSchema, chain: promptsSchema } as const;
+const SCHEMAS = { quiz: questionsSchema, funny: promptsSchema, draw: drawWordsSchema, who: promptsSchema, lie: lieItemsSchema, spy: spyItemsSchema, chain: promptsSchema, top: topItemsSchema } as const;
 
 /** Creates the data directory when missing and fails with a clear message when it is not writable. */
 export function ensureDataDir(dir: string): void {
@@ -405,7 +410,46 @@ const checkSpy: ItemCheck = (raw, { issues, index, seenText }) => {
   return { category, words };
 };
 
-const CHECKS: Record<ContentKind, ItemCheck> = { quiz: checkQuestion, funny: checkPrompt, draw: checkWord, who: checkPrompt, lie: checkLie, spy: checkSpy, chain: checkLine('Фраза', 'Такая фраза уже есть в списке.', CHAIN_TEXT_MAX) };
+const checkTop: ItemCheck = (raw, { issues, index, seenText }) => {
+  const question = str(raw, 'question', 'Вопрос', TOP_QUESTION_MAX, issues, index);
+  if (question !== undefined) {
+    const key = question.toLowerCase();
+    if (seenText.has(key)) issues.push({ index, field: 'question', message: 'Такой вопрос уже есть в списке.' });
+    seenText.add(key);
+  }
+  const answers: { text: string | undefined; points: unknown }[] = [];
+  const bad = (message: string) => issues.push({ index, field: 'answers', message });
+  if (!Array.isArray(raw.answers) || raw.answers.length !== TOP_LINES) {
+    bad(`Нужно ровно ${TOP_LINES} ответов.`);
+  } else {
+    const keys = new Set<string>();
+    let previous = Infinity;
+    let sum = 0;
+    raw.answers.forEach((v, k) => {
+      const answer = isObj(v) ? v : {};
+      const found: ItemIssue[] = [];
+      const text = str(answer, 'text', `Ответ ${k + 1}`, TOP_ANSWER_MAX, found, index);
+      for (const i of found) bad(i.message);
+      if (text !== undefined) {
+        if (keys.has(text.toLowerCase())) bad(`Ответ «${text}» повторяется.`);
+        keys.add(text.toLowerCase());
+      }
+      const points = answer.points;
+      if (typeof points !== 'number' || !Number.isInteger(points) || points < 1 || points > 99) {
+        bad(`Очки ответа ${k + 1}: нужно целое число от 1 до 99.`);
+      } else {
+        if (points >= previous) bad(`Очки должны убывать сверху вниз: у ответа ${k + 1} их не меньше, чем у предыдущего.`);
+        previous = points;
+        sum += points;
+      }
+      answers.push({ text, points });
+    });
+    if (sum > 100) bad(`Сумма очков не больше 100, сейчас ${sum}.`);
+  }
+  return { question, answers };
+};
+
+const CHECKS: Record<ContentKind, ItemCheck> = { quiz: checkQuestion, funny: checkPrompt, draw: checkWord, who: checkPrompt, lie: checkLie, spy: checkSpy, chain: checkLine('Фраза', 'Такая фраза уже есть в списке.', CHAIN_TEXT_MAX), top: checkTop };
 
 export function validateItems<S extends ContentSet>(
   set: S,

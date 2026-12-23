@@ -99,14 +99,14 @@ export const gameInputSchema = z.object({ payload: z.unknown() });
 // ---- Room content and background (host only) ----
 
 /** Games with an editable content list; the game id is also the name of the list. */
-export const CONTENT_KINDS = ['quiz', 'funny', 'draw', 'who', 'lie', 'spy', 'chain'] as const;
+export const CONTENT_KINDS = ['quiz', 'funny', 'draw', 'who', 'lie', 'spy', 'chain', 'top'] as const;
 export type ContentKind = (typeof CONTENT_KINDS)[number];
 /** Smallest saved set in the admin page, so a game always has enough material. */
-export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20, who: 10, lie: 5, spy: 5, chain: 30 };
+export const MIN_ITEMS: Record<ContentKind, number> = { quiz: 10, funny: 5, draw: 20, who: 10, lie: 5, spy: 5, chain: 30, top: 9 };
 export const CUSTOM_GAMES = CONTENT_KINDS;
 export type CustomGame = ContentKind;
 /** Smallest number of room items for the "only mine" mode. */
-export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20, who: 5, lie: 3, spy: 3, chain: 10 };
+export const CUSTOM_MIN_ONLY: Record<CustomGame, number> = { quiz: 3, funny: 3, draw: 20, who: 5, lie: 3, spy: 3, chain: 10, top: 9 };
 export const CUSTOM_MODES = ['only', 'mix'] as const;
 export type CustomMode = (typeof CUSTOM_MODES)[number];
 export const CUSTOM_TEXT_MAX = 60_000;
@@ -250,6 +250,45 @@ export const chainInputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), step: chainStep, text: playerText(CHAIN_TEXT_MAX) }),
   z.object({ type: z.literal('like'), entry: z.number().int().min(0).max(100) }),
 ]);
+
+// ---- Popular answers input ----
+
+/** Lines on the board, which is also the number of answers of every item. */
+export const TOP_LINES = 6;
+export const TOP_QUESTION_MAX = 120;
+export const TOP_ANSWER_MAX = 30;
+/** Questions of the big game. */
+export const TOP_BIG_QUESTIONS = 5;
+export const TOP_BIG_TARGET = 200;
+export const TOP_STRIKES = 3;
+
+const topRev = z.number().int().min(0);
+const topLine = z.number().int().min(0).max(TOP_LINES - 1);
+const topPlayer = z.string().min(1).max(64);
+
+/** `rev` is the revision of the state the MC was looking at; an outdated action is refused. */
+export const topInputSchema = z.discriminatedUnion('type', [
+  // Players
+  z.object({ type: z.literal('buzz') }),
+  z.object({ type: z.literal('takeMc') }),
+  // MC, setup
+  z.object({ type: z.literal('move'), rev: topRev, playerId: topPlayer }),
+  z.object({ type: z.literal('shuffle'), rev: topRev }),
+  z.object({ type: z.literal('giveMc'), rev: topRev, playerId: topPlayer }),
+  // MC, game
+  z.object({ type: z.literal('next'), rev: topRev }),
+  z.object({ type: z.literal('buzzFor'), rev: topRev, playerId: topPlayer }),
+  z.object({ type: z.literal('open'), rev: topRev, line: topLine }),
+  z.object({ type: z.literal('miss'), rev: topRev }),
+  z.object({ type: z.literal('undo'), rev: topRev }),
+  z.object({ type: z.literal('finish'), rev: topRev }),
+  // MC, big game
+  z.object({ type: z.literal('finalists'), rev: topRev, first: topPlayer, second: topPlayer }),
+  /** `line: null`: the answer is not on the list. */
+  z.object({ type: z.literal('pick'), question: z.number().int().min(0).max(TOP_BIG_QUESTIONS - 1), line: topLine.nullable() }),
+  z.object({ type: z.literal('goto'), rev: topRev, question: z.number().int().min(0).max(TOP_BIG_QUESTIONS - 1) }),
+]);
+export type TopInput = z.infer<typeof topInputSchema>;
 
 // ---- Server -> client views (event `state`) ----
 
@@ -688,8 +727,130 @@ export interface ChainPlayerView extends ChainBase {
   me: { score: number; place: number };
 }
 
-export type GameHostView = ChainHostView | QuizHostView | FunnyHostView | DrawHostView | WhoHostView | LieHostView | SpyHostView;
-export type GamePlayerView = ChainPlayerView | QuizPlayerView | FunnyPlayerView | DrawPlayerView | WhoPlayerView | LiePlayerView | SpyPlayerView;
+// ---- Popular answers (two teams and a live MC) ----
+
+export type TopPhase =
+  | 'setup'
+  | 'faceoff'
+  | 'play'
+  | 'steal'
+  | 'ready'
+  | 'confer'
+  | 'reverse'
+  | 'roundEnd'
+  | 'bigPick'
+  | 'run1'
+  | 'check1'
+  | 'show1'
+  | 'run2'
+  | 'check2'
+  | 'show2'
+  | 'final';
+export type TopRound = 'simple' | 'double' | 'triple' | 'reverse' | 'big';
+export type TopTeamId = 0 | 1;
+export type TopFxKind = 'round' | 'question' | 'buzz' | 'open' | 'miss' | 'bank' | 'repeat' | 'picked' | 'reveal' | 'final';
+
+/** Seen by everybody. */
+interface TopBase {
+  game: 'top';
+  phase: TopPhase;
+  index: number; // 1-based round
+  total: number;
+  round: TopRound;
+  /** Points of a line are multiplied by this (1 outside the first three rounds). */
+  multiplier: number;
+  /** Nonzero only in `confer`, `run1` and `run2`. */
+  remainingMs: number;
+  durationMs: number;
+  mcId: string;
+  /** The MC is disconnected: another player may take over. */
+  mcAway: boolean;
+  teams: [{ players: string[]; score: number }, { players: string[]; score: number }];
+  /** The team that has to answer now, or (faceoff) the team of the player who has the word. */
+  active: TopTeamId | null;
+  /** The player whose turn it is; null when the whole team decides. */
+  answererId: string | null;
+  /** Face-off: the two players at the button, by team. */
+  pair: [string, string] | null;
+  /** Face-off: the buttons are live. */
+  buzzOpen: boolean;
+  bank: number;
+  strikes: number;
+  /** `roundEnd` of rounds 1-3: who took the bank. */
+  award: { team: TopTeamId; points: number } | null;
+  /** The big game: which team plays it, by lot or not, and its two players. */
+  big: { team: TopTeamId; byLot: boolean; players: [string, string]; /** Null until it is decided. */ won: boolean | null; sum: number; target: number } | null;
+  /** `final`: the team with more points; null on a tie. */
+  winner: TopTeamId | null;
+  /** Team members only, each with the team's score. */
+  standings: Standing[];
+}
+
+export interface TopLine {
+  /** Null while the line is closed. */
+  text: string | null;
+  /** Points of the line without the multiplier; null while closed, except in the reverse round, where they are fixed. */
+  points: number | null;
+  /** Shown at the end of the round, nobody named it. */
+  late: boolean;
+  /** Reverse round: the team that named it. */
+  team: TopTeamId | null;
+}
+
+export interface TopBigCell {
+  /** Null: no answer, or not on the list. */
+  text: string | null;
+  points: number;
+}
+
+export interface TopHostView extends TopBase {
+  question: string | null;
+  /** Rounds 1-4 only. */
+  lines: TopLine[];
+  /** Reverse round: what each team has got; null until it has answered. */
+  reverse: [number | null, number | null];
+  /** `run1`, `run2`: how many questions are answered. */
+  answered: number;
+  /** `show1`, `show2` and `final` after a played big game; `second` is null until `show2`. */
+  bigRows: { question: string; first: TopBigCell; second: TopBigCell | null }[] | null;
+  /** The latest event and its sounds; `n` grows with each event and never goes back, also not on undo. */
+  fx: { n: number; kinds: TopFxKind[] };
+}
+
+export interface TopMcBigQuestion {
+  question: string;
+  answers: { text: string; points: number }[];
+  /** Answer of the current run. */
+  done: boolean;
+  line: number | null;
+  /** `run2`, `check2`: what the first player said, not to be repeated. */
+  taken: number | null;
+}
+
+/** The MC's remote control. */
+export interface TopMcView {
+  rev: number;
+  canUndo: boolean;
+  question: string | null;
+  /** Rounds 1-4: every answer. */
+  answers: { text: string; points: number; open: boolean }[];
+  /** `run1` to `check2`. */
+  big: { current: number; questions: TopMcBigQuestion[] } | null;
+}
+
+export interface TopPlayerView extends TopBase {
+  /** Null for the MC. */
+  myTeam: TopTeamId | null;
+  /** This player may press the button right now. */
+  canBuzz: boolean;
+  /** This player may take over from the disconnected MC. */
+  canTakeMc: boolean;
+  /** Only for the MC. */
+  mc: TopMcView | null;
+}
+
+export type GameHostView = TopHostView | ChainHostView | QuizHostView | FunnyHostView | DrawHostView | WhoHostView | LieHostView | SpyHostView;
+export type GamePlayerView = TopPlayerView | ChainPlayerView | QuizPlayerView | FunnyPlayerView | DrawPlayerView | WhoPlayerView | LiePlayerView | SpyPlayerView;
 
 interface BaseState {
   code: string;

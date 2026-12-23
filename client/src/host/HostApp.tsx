@@ -14,6 +14,7 @@ import { Lobby } from './Lobby';
 import { FunnyHost } from './FunnyHost';
 import { LieHost } from './LieHost';
 import { SpyHost } from './SpyHost';
+import { TopHost } from './TopHost';
 import { QuizHost } from './QuizHost';
 import { WhoHost } from './WhoHost';
 
@@ -33,6 +34,8 @@ function GameScreen({ state, game }: { state: HostState; game: GameHostView }) {
       return <LieHost state={state} game={game} />;
     case 'spy':
       return <SpyHost state={state} game={game} />;
+    case 'top':
+      return <TopHost state={state} game={game} />;
     case 'chain':
       return <ChainHost state={state} game={game} />;
     default:

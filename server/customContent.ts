@@ -9,6 +9,9 @@ import {
   SPY_MAX_WORDS,
   SPY_MIN_WORDS,
   SPY_WORD_MAX,
+  TOP_ANSWER_MAX,
+  TOP_LINES,
+  TOP_QUESTION_MAX,
   answerLength,
   type CustomGame,
   type CustomIssue,
@@ -19,6 +22,7 @@ import type { Prompt } from './games/funny';
 import { lieKey, tidyLie, type LieItem } from './games/lie';
 import type { Question } from './games/quiz';
 import type { SpyItem } from './games/spy';
+import type { TopItem } from './games/top';
 import { SERVER_TEXT, type ServerText } from './texts';
 
 /** Limits of the text a host may enter for one game. */
@@ -37,6 +41,7 @@ export interface CustomItems {
   lie: LieItem[];
   spy: SpyItem[];
   chain: Prompt[];
+  top: TopItem[];
 }
 
 type Item<G extends CustomGame = CustomGame> = CustomItems[G][number];
@@ -216,6 +221,39 @@ function parseSpy(lines: { n: number; text: string }[], issues: CustomIssue[], t
   return items;
 }
 
+/** The host only orders the answers; the points are fixed. */
+const TOP_CUSTOM_POINTS = [34, 24, 16, 11, 7, 4] as const;
+
+function parseTop(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): TopItem[] {
+  const items: TopItem[] = [];
+  const seen = new Set<string>();
+  for (const { n, text } of lines) {
+    const parts = text.split('|').map((s) => s.trim());
+    const [question = '', ...answers] = parts;
+    if (
+      parts.length !== 1 + TOP_LINES ||
+      parts.some((p) => !p) ||
+      answerLength(question) > TOP_QUESTION_MAX ||
+      answers.some((a) => answerLength(a) > TOP_ANSWER_MAX)
+    ) {
+      issues.push(issue(n, t.topFormat(TOP_QUESTION_MAX, TOP_ANSWER_MAX)));
+      continue;
+    }
+    if (new Set(answers.map((a) => a.toLowerCase())).size !== answers.length) {
+      issues.push(issue(n, t.repeatedOptions));
+      continue;
+    }
+    const key = question.toLowerCase();
+    if (seen.has(key)) {
+      issues.push(issue(n, t.repeatedQuestion));
+      continue;
+    }
+    seen.add(key);
+    items.push({ id: `r-top-${n}`, question, answers: answers.map((a, k) => ({ text: a, points: TOP_CUSTOM_POINTS[k]! })) });
+  }
+  return items;
+}
+
 /** Ready phrases are copied into the players' field, so they obey its limit. */
 function parseChain(lines: { n: number; text: string }[], issues: CustomIssue[], t: ServerText): Prompt[] {
   for (const { n, text } of lines) {
@@ -234,6 +272,7 @@ const PARSERS: { [G in CustomGame]: Parser<G> } = {
   lie: parseLie,
   spy: parseSpy,
   chain: parseChain,
+  top: parseTop,
 };
 
 /** Parses the text of one game, one item per line. Nothing is returned unless every line is valid. */
@@ -262,6 +301,7 @@ const TEXT_KEYS: { [G in CustomGame]: (item: Item<G>) => string } = {
   // A room category may share its name with a permanent one: the host's words must not be lost.
   spy: (i) => [i.category.trim().toLowerCase(), ...i.words.map(normalizeGuess)].join('|'),
   chain: promptKey,
+  top: (i) => i.question.trim().toLowerCase(),
 };
 
 /**

@@ -330,6 +330,7 @@ export class Room {
             name: p.name,
             color: p.color,
             connected: p.socketId !== null || p.absenceTimer !== null,
+            vip: p.id === this.vipId,
           })),
         now: () => this.deps.now(),
         random: () => this.deps.random(),
@@ -505,7 +506,8 @@ export class Room {
       if ((game.hostView() as { noDrawings?: boolean }).noDrawings) return;
       const scores = game.scores();
       const results = computeStandings(
-        this.players.map((p) => ({ id: p.id, name: p.name, color: p.color, connected: p.socketId !== null })),
+        // Someone without a score did not play (the MC of `top`).
+        this.players.filter((p) => p.id in scores).map((p) => ({ id: p.id, name: p.name, color: p.color, connected: p.socketId !== null })),
         new Map(this.players.map((p) => [p.id, scores[p.id] ?? 0])),
       );
       if (results.length === 0 || results.every((x) => x.score === 0)) return;

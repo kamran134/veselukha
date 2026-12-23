@@ -5,6 +5,7 @@ import type { FunnyOptions } from './funny';
 import type { LieOptions } from './lie';
 import type { QuizOptions } from './quiz';
 import type { SpyOptions } from './spy';
+import type { TopOptions } from './top';
 import type { WhoOptions } from './who';
 
 export type Cancel = () => void;
@@ -15,6 +16,7 @@ export interface GamePlayer {
   name: string;
   color: string;
   connected: boolean;
+  vip?: boolean;
 }
 
 export interface GameContext {
@@ -51,6 +53,7 @@ export interface GameOptions {
   lie: LieOptions;
   spy: SpyOptions;
   chain: ChainOptions;
+  top: TopOptions;
 }
 
 /** Where each game keeps its content list inside its options. */
@@ -62,4 +65,5 @@ export const CONTENT_FIELD = {
   lie: 'items',
   spy: 'items',
   chain: 'prompts',
+  top: 'items',
 } as const satisfies { [K in ContentKind]: keyof GameOptions[K] };

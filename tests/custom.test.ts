@@ -5,7 +5,7 @@ import { createApp, type RunningApp } from '../server/app';
 import { CUSTOM_MAX_LINES, combineContent, parseCustom } from '../server/customContent';
 import { DEFAULT_ROOM_TIMING, Room } from '../server/room';
 import type { Ack, DrawPlayerView, HostState, PlayerState, RoomState } from '../shared/protocol';
-import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories, CHAIN_OPTS } from './helpers';
+import { DRAW_OPTS, FUNNY_OPTS, FakeClock, QUIZ_OPTS, WHO_OPTS, fakePrompts, fakeQuestions, fakeWords, seeded, LIE_OPTS, SPY_OPTS, fakeLies, fakeCategories, CHAIN_OPTS, TOP_OPTS, fakeTop } from './helpers';
 
 const quizLine = (i: number) => `Свой вопрос ${i}? | верно${i} | не${i}a | не${i}b | не${i}c`;
 const quizText = (n: number) => Array.from({ length: n }, (_, i) => quizLine(i)).join('\n');
@@ -51,6 +51,17 @@ describe('parseCustom', () => {
     const bad = parseCustom('lie', ['Без пропуска | а | б | в | г', 'Мало ___ | а | б', 'Повтор ___ | а | А. | в | г', `Длинно ___ | ${'я'.repeat(61)} | б | в | г`, 'Пусто ___ | ... | б | в | г'].join('\n'));
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(bad.issues.map((i) => i.line)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('parses questions with six answers, the most popular first', () => {
+    const line = 'Что берут на пляж? | Полотенце | Крем | Воду | Очки | Мяч | Книгу';
+    const ok = parseCustom('top', line);
+    expect(ok.ok && ok.items[0]).toMatchObject({ id: 'r-top-1', question: 'Что берут на пляж?', answers: [{ text: 'Полотенце', points: 34 }, { points: 24 }, { points: 16 }, { points: 11 }, { points: 7 }, { text: 'Книгу', points: 4 }] });
+    const bad = parseCustom('top', ['Мало? | а | б', `Длинный ответ? | ${'я'.repeat(31)} | б | в | г | д | е`, `${'я'.repeat(121)} | а | б | в | г | д | е`, 'Повтор? | а | А | в | г | д | е', 'Пусто? | а | | в | г | д | е', line, line].join('\n'));
+    expect(bad.ok).toBe(false);
+    expect(!bad.ok && bad.issues.map((i) => i.line)).toEqual([1, 2, 3, 4, 5, 7]);
+    const az = parseCustom('top', 'Sual? | a', 'az');
+    expect(JSON.stringify(az)).toContain('Format belə olmalıdır');
   });
 
   it('parses spy categories: 6 to 16 different words', () => {
@@ -115,7 +126,7 @@ function setup(opts: { perGame?: number } = {}) {
     random: seeded(5),
     schedule: clock.schedule,
     timing: DEFAULT_ROOM_TIMING,
-    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), perGame), funny: FUNNY_OPTS(fakePrompts(12), perGame), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)), chain: CHAIN_OPTS(fakePrompts(40)) }),
+    gameOptions: () => ({ quiz: QUIZ_OPTS(fakeQuestions(12), perGame), funny: FUNNY_OPTS(fakePrompts(12), perGame), draw: DRAW_OPTS(fakeWords(22)), who: WHO_OPTS(fakePrompts(12)), lie: LIE_OPTS(fakeLies(12)), spy: SPY_OPTS(fakeCategories(12)), chain: CHAIN_OPTS(fakePrompts(40)), top: TOP_OPTS(fakeTop(12)) }),
     baseUrl: () => 'http://x',
     onExpire: () => {},
   });

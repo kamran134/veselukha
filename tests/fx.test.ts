@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawHostView, HostState, QuizHostView } from '../shared/protocol';
-import { detectSounds, tickSchedule } from '../client/src/host/fx';
+import { detectSounds, isTimed, tickSchedule } from '../client/src/host/fx';
 
 const base = { role: 'host', code: 'ABCD', paused: false, screen: 'lobby', players: [], games: [], joinUrl: 'http://x' } as unknown as HostState;
 const quiz = (o: Partial<QuizHostView> = {}) =>
@@ -75,5 +75,23 @@ describe('sounds of the broken telephone', () => {
     expect(detectSounds(state(shown(3)), state(shown(3)))).toEqual([]);
     expect(detectSounds(state(shown(3)), state({ phase: 'final', index: 0 }))).toEqual(['fanfare']);
     expect(detectSounds(state(shown(3)), state({ phase: 'final', index: 0, nothing: true }))).toEqual(['scores']);
+  });
+});
+
+describe('sounds of the popular answers game', () => {
+  const state = (o: object) => ({ ...base, game: { game: 'top', phase: 'play', index: 1, fx: { n: 3, kinds: ['miss', 'bank'] }, ...o } }) as unknown as HostState;
+
+  it('plays the server events only, in order, and nothing for an undo', () => {
+    expect(detectSounds(state({ fx: { n: 2, kinds: ['open'] } }), state({}))).toEqual(['wrong', 'scores']);
+    expect(detectSounds(state({}), state({ phase: 'roundEnd' }))).toEqual([]);
+    expect(detectSounds(state({ phase: 'steal' }), state({}))).toEqual([]);
+    expect(detectSounds(state({}), state({ fx: { n: 4, kinds: ['buzz'] } }))).toEqual(['buzz']);
+    expect(detectSounds(state({}), state({ fx: { n: 4, kinds: ['repeat'] } }))).toEqual(['repeat']);
+  });
+
+  it('still announces the start and times only the timed phases', () => {
+    expect(detectSounds(st({}), state({ fx: { n: 0, kinds: [] } }))).toEqual(['start']);
+    const timed = (['confer', 'run1', 'run2', 'play', 'check1'] as const).map((phase) => isTimed(state({ phase }).game!));
+    expect(timed).toEqual([true, true, true, false, false]);
   });
 });

@@ -6,6 +6,7 @@ import { createFunnyGame } from './funny';
 import { createLieGame } from './lie';
 import { createQuizGame } from './quiz';
 import { createSpyGame } from './spy';
+import { createTopGame } from './top';
 import type { Game, GameContext, GameOptions } from './types';
 import { createWhoGame } from './who';
 
@@ -56,6 +57,12 @@ const GAMES: GameDefinition[] = [
     enabled: true,
     minPlayers: 3,
     create: (ctx, options) => createChainGame(ctx, options.chain),
+  },
+  {
+    id: 'top',
+    enabled: true,
+    minPlayers: 5,
+    create: (ctx, options) => createTopGame(ctx, options.top),
   },
 ];
 

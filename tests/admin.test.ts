@@ -6,8 +6,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, type AppOptions, type RunningApp } from '../server/app';
 import { BackgroundStore, sniffImage } from '../server/backgrounds';
-import { ContentStore } from '../server/contentStore';
-import { fakePrompts, fakeQuestions, fakeWords, fakeLies, fakeCategories } from './helpers';
+import { ContentStore, validateItems } from '../server/contentStore';
+import { fakePrompts, fakeQuestions, fakeWords, fakeLies, fakeCategories, fakeTop } from './helpers';
 
 const PASS = 'correct horse battery';
 const PROD_URL = 'https://game.example.com';
@@ -297,12 +297,31 @@ describe('admin content', () => {
     expect(g?.game === 'quiz' && g.question?.text).toMatch(/^Админский \d+\?$/);
   });
 
+  it('checks the questions of the popular answers, field by field', () => {
+    const items = fakeTop(9).map(({ question, answers }) => ({ question, answers }));
+    expect(validateItems('top', items)).toMatchObject({ ok: true });
+    const wrong = (patch: object) => {
+      const r = validateItems('top', [{ ...items[0]!, ...patch }, ...items.slice(1)]);
+      return r.ok ? [] : r.issues.map((i) => `${i.index}:${i.field}:${i.message}`);
+    };
+    const answers = (patch: (a: { text: string; points: unknown }[]) => unknown) => wrong({ answers: patch(structuredClone(items[0]!.answers)) });
+    expect(wrong({ question: '' })).toEqual(['0:question:Вопрос: заполните поле.']);
+    expect(wrong({ question: items[1]!.question })).toEqual(['1:question:Такой вопрос уже есть в списке.']);
+    expect(answers((a) => a.slice(1))).toEqual(['0:answers:Нужно ровно 6 ответов.']);
+    expect(answers((a) => ((a[1]!.text = ''), a))).toEqual(['0:answers:Ответ 2: заполните поле.']);
+    expect(answers((a) => ((a[1]!.text = a[0]!.text), a))[0]).toMatch(/повторяется/);
+    expect(answers((a) => ((a[2]!.points = null), a))).toEqual(['0:answers:Очки ответа 3: нужно целое число от 1 до 99.']);
+    expect(answers((a) => ((a[1]!.points = 34), a))[0]).toMatch(/должны убывать/);
+    expect(answers((a) => ((a[0]!.points = 90), a))[0]).toMatch(/Сумма очков/);
+    expect(validateItems('top', items.slice(1))).toMatchObject({ ok: false, issues: [{ index: -1 }] });
+  });
+
   it('ContentStore falls back to the built-in list when the override is invalid', () => {
     const dir = tmpDir();
     fs.mkdirSync(path.join(dir, 'content'));
     fs.writeFileSync(path.join(dir, 'content', 'quiz.json'), '[{"id":"x"}]');
     const warnings: string[] = [];
-    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12), chain: fakePrompts(40) }, dataDir: dir, warn: (m) => warnings.push(m) });
+    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12), chain: fakePrompts(40), top: fakeTop(12) }, dataDir: dir, warn: (m) => warnings.push(m) });
     expect(store.isCustom('quiz')).toBe(false);
     expect(store.get('quiz')).toHaveLength(12);
     expect(warnings).toHaveLength(1);
@@ -310,7 +329,7 @@ describe('admin content', () => {
 
   it('ContentStore loads a valid override, writes atomically and keeps the previous file', async () => {
     const dir = tmpDir();
-    const builtin = { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12), chain: fakePrompts(40) };
+    const builtin = { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12), chain: fakePrompts(40), top: fakeTop(12) };
     const first = new ContentStore({ builtin, dataDir: dir });
     expect(await first.replace('funny', fakePrompts(5).map((p, i) => ({ ...p, id: `n${i}`, text: `Новое ${i}` })))).toEqual({ ok: true, count: 5 });
     expect((await first.replace('funny', fakePrompts(6).map((p, i) => ({ ...p, id: `m${i}`, text: `Другое ${i}` })))).ok).toBe(true);
@@ -326,7 +345,7 @@ describe('admin content', () => {
   });
 
   it('a store without a data directory never touches the disk', async () => {
-    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12), chain: fakePrompts(40) } });
+    const store = new ContentStore({ builtin: { quiz: fakeQuestions(12), funny: fakePrompts(12), draw: fakeWords(22), who: fakePrompts(12), lie: fakeLies(12), spy: fakeCategories(12), chain: fakePrompts(40), top: fakeTop(12) } });
     expect((await store.replace('funny', fakePrompts(5))).ok).toBe(true);
     expect(store.get('funny')).toHaveLength(5);
   });

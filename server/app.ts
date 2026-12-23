@@ -35,6 +35,7 @@ import { DEFAULT_FUNNY_TIMING, loadPrompts, type FunnyOptions, type Prompt } fro
 import { DEFAULT_LIE_TIMING, loadLieItems, type LieItem, type LieOptions } from './games/lie';
 import { DEFAULT_QUIZ_TIMING, loadQuestions, type Question, type QuizOptions } from './games/quiz';
 import { DEFAULT_SPY_TIMING, loadSpyItems, type SpyItem, type SpyOptions } from './games/spy';
+import { DEFAULT_TOP_TIMING, loadTopItems, type TopItem, type TopOptions } from './games/top';
 import { DEFAULT_WHO_TIMING, type WhoOptions } from './games/who';
 import type { Requester } from './room';
 import { DEFAULT_ROOM_TIMING, type Room, type RoomTiming } from './room';
@@ -62,6 +63,8 @@ export interface AppOptions {
   spy?: Partial<Omit<SpyOptions, 'items'>>;
   chainPrompts?: Prompt[];
   chain?: Partial<Omit<ChainOptions, 'prompts'>>;
+  topItems?: TopItem[];
+  top?: Partial<Omit<TopOptions, 'items'>>;
   timing?: Partial<RoomTiming>;
   now?: () => number;
   random?: () => number;
@@ -174,6 +177,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
       lie: options.lieItems ?? loadLieItems(contentFile('lie.ru')),
       spy: options.spyItems ?? loadSpyItems(contentFile('spy.ru')),
       chain: options.chainPrompts ?? loadPrompts(contentFile('chain.ru')),
+      top: options.topItems ?? loadTopItems(contentFile('top.ru')),
       'quiz.az': loadQuestions(contentFile('quiz.az')),
       'funny.az': loadPrompts(contentFile('funny.az')),
       'draw.az': loadDrawWords(contentFile('draw.az')),
@@ -181,6 +185,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
       'lie.az': loadLieItems(contentFile('lie.az')),
       'spy.az': loadSpyItems(contentFile('spy.az')),
       'chain.az': loadPrompts(contentFile('chain.az')),
+      'top.az': loadTopItems(contentFile('top.az')),
     },
     dataDir: options.dataDir,
     db: options.db,
@@ -225,6 +230,7 @@ export function createApp(options: AppOptions = {}): RunningApp {
     lie: { ...DEFAULT_LIE_TIMING, ...options.lie, lang, items: store.get(contentSet('lie', lang)) },
     spy: { ...DEFAULT_SPY_TIMING, ...options.spy, items: store.get(contentSet('spy', lang)) },
     chain: { ...DEFAULT_CHAIN_TIMING, ...options.chain, prompts: store.get(contentSet('chain', lang)) },
+    top: { ...DEFAULT_TOP_TIMING, ...options.top, items: store.get(contentSet('top', lang)) },
   });
   const timing: RoomTiming = { ...DEFAULT_ROOM_TIMING, ...options.timing };
   const staticDir = options.staticDir ?? path.resolve(import.meta.dirname, '../dist/client');
